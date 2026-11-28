@@ -136,7 +136,11 @@ feature -- Translation
 			l_name := name_translator.boogie_function_for_feature (a_feature, current_target_type,
 				use_uninterpreted_context_function and a_feature.is_same_feature (context_feature))
 
-			if a_feature.is_impure then
+			if a_feature.has_explicit_rescue then
+				e2b_error.add_unsupported_error (context_feature,
+					"Calls to routines with rescue clauses are not supported.", context_line_number)
+				last_expression := dummy_node (a_feature.type.type_a)
+			elseif a_feature.is_impure then
 					-- This is not a pure function
 				e2b_error.add_semantic_error (context_feature, messages.impure_function_in_contract (a_feature.feature_name_32), context_line_number)
 				last_expression := dummy_node (a_feature.type.type_a)

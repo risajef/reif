@@ -74,6 +74,10 @@ feature -- Translation: Signature
 			set_context (a_feature, a_type)
 			translation_pool.add_type (current_type)
 
+			if a_feature.has_explicit_rescue then
+				e2b_error.add_unsupported_error (a_feature, "Rescue clauses and retry are not supported.", a_feature.body.start_location.line)
+			end
+
 				-- Check status compatibility
 			if not current_feature.has_functional_representation and current_feature.is_functional then
 				e2b_error.add_semantic_warning (current_feature, messages.functional_feature_not_function, -1)
@@ -588,6 +592,14 @@ feature -- Translation: Implementation
 			-- Translate implementation of feature `a_feature' of type `a_type'.
 		require
 			a_feature_not_void: a_feature /= Void
+		do
+			if not a_feature.has_explicit_rescue then
+				translate_supported_implementation (a_feature, a_type, a_for_creator)
+			end
+		end
+
+	translate_supported_implementation (a_feature: E2B_FEATURE_I; a_type: E2B_CL_TYPE_A; a_for_creator: BOOLEAN)
+			-- Translate a routine with a normal body.
 		local
 			l_procedure: IV_PROCEDURE
 			l_implementation: IV_IMPLEMENTATION
@@ -1093,7 +1105,7 @@ feature {NONE} -- Translation: Functions
 			end
 
 				-- If functional, generate another axiom from body
-			if current_feature.is_functional then
+			if current_feature.is_functional and then not current_feature.has_explicit_rescue then
 				l_expr_translator.set_use_uninterpreted_context_function (True)
 				if attached Context.byte_code and then functional_body (Context.byte_code.compound) /= Void then
 					functional_body (Context.byte_code.compound).process (l_expr_translator)

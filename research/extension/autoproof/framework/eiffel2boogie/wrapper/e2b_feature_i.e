@@ -75,6 +75,13 @@ feature -- wrapped features (see originals for documentation)
 	body: like {FEATURE_I}.body
 		do Result := c_feature.body end
 
+	has_explicit_rescue: BOOLEAN
+			-- Is there a source-level rescue clause?
+		do
+			Result := not c_feature.is_inline_agent and then attached body as l_feature and then
+				attached l_feature.body.as_routine as l_routine and then l_routine.rescue_keyword_index > 0
+		end
+
 	is_deferred: like {FEATURE_I}.is_deferred
 		do Result := c_feature.is_deferred end
 

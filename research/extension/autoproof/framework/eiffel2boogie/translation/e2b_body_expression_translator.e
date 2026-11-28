@@ -258,7 +258,11 @@ feature -- Translation
 		local
 			l_inlining_depth: INTEGER
 		do
-			if options.inlining_depth > 0 and not a_feature.is_skipped then
+			if a_feature.has_explicit_rescue then
+				e2b_error.add_unsupported_error (context_feature,
+					"Calls to routines with rescue clauses are not supported.", context_line_number)
+				process_normal_routine_call (a_feature, a_parameters, a_for_creator)
+			elseif options.inlining_depth > 0 and not a_feature.is_skipped then
 				l_inlining_depth := options.inlining_depth
 				options.set_inlining_depth (options.inlining_depth - 1)
 				process_inlined_routine_call (a_feature, a_parameters)

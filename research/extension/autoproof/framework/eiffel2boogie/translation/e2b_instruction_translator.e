@@ -1259,13 +1259,10 @@ feature -- Processing
 		end
 
 	process_retry_b (a_node: RETRY_B)
-			-- <Precursor>
-		local
-			l_havoc: IV_HAVOC
+			-- Reject retry when reached by an alternative translation path.
 		do
-			create l_havoc.make (factory.global_heap.name)
-			l_havoc.set_origin_information (origin_information (a_node))
-			current_block.add_statement (l_havoc)
+			set_current_origin_information (a_node)
+			e2b_error.add_unsupported_error (current_feature, "Retry requires an exceptional control-flow model.", a_node.line_number)
 		end
 
 	process_reverse_b (a_node: REVERSE_B)
