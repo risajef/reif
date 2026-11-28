@@ -13,7 +13,7 @@ feature -- Status report
 	is_running: BOOLEAN
 			-- Is prover running?
 		do
-			Result := autoproof.is_running
+			Result := (create {ES_AUTOPROOF_BENCH_HELPER}).autoproof.is_running
 		end
 
 feature -- Verification
@@ -32,18 +32,10 @@ feature -- Verification
 
 feature {NONE} -- Verification engine
 
-	autoproof: E2B_AUTOPROOF
-			-- Shared autoproof instance.
-		once
-			create Result.make
-		end
-
 	autoproof_command: ES_AUTOPROOF_COMMAND
-			-- Shared autoproof command.
+			-- The same command used by the toolbar and the proof overview.
 		once
-			create Result.make
-		ensure
-			instance_free: class
+			Result := (create {ES_AUTOPROOF_BENCH_HELPER}).autoproof_command
 		end
 
 feature {NONE} -- Clean up

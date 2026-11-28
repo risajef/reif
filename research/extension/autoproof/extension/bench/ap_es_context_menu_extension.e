@@ -31,9 +31,9 @@ feature -- Modification
 				is_running := s.is_running
 				extender
 					(if is_running then
-						locale.translation_in_context ("Verify with AutoProof (running)", "menu.feature")
+						locale.translation_in_context ("AutoProof is running", "menu.feature")
 					else
-						locale.translation_in_context ("Verify with AutoProof", "menu.feature")
+						locale.translation_in_context ("Prove this feature", "menu.feature")
 					end,
 					icon_pixmaps.verifier_verify_feature_name,
 					not is_running,
@@ -56,9 +56,9 @@ feature -- Modification
 				is_running := s.is_running
 				extender
 					(if is_running then
-						locale.translation_in_context ("Verify with AutoProof (running)", "menu.class")
+						locale.translation_in_context ("AutoProof is running", "menu.class")
 					else
-						locale.translation_in_context ("Verify with AutoProof", "menu.class")
+						locale.translation_in_context ("Prove this class", "menu.class")
 					end,
 					icon_pixmaps.verifier_verify_class_name,
 					not is_running,

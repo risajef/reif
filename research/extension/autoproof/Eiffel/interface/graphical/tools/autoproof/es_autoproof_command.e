@@ -136,7 +136,7 @@ feature {NONE} -- Basic operations
 			autoproof.reset
 
 			if attached {FEATURE_STONE} a_stone as s then
-				load_feature (s.e_feature.associated_feature_i)
+				load_feature (s.e_feature)
 			elseif attached {CLASSI_STONE} a_stone as s then
 				load_class (s.class_i)
 			elseif attached {CLUSTER_STONE} a_stone as s then
@@ -274,10 +274,11 @@ feature {NONE} -- Basic operations
 
 feature {NONE}
 
-	load_feature (a_feature: FEATURE_I)
+	load_feature (a_feature: E_FEATURE)
 			-- Load `a_feature' for verification.
 		do
-			autoproof.add_feature_of_class (create {E2B_FEATURE_I}.make (a_feature), create {E2B_CLASS_C}.make (a_feature.written_class))
+			autoproof.add_feature_of_class (create {E2B_FEATURE_I}.make (a_feature.associated_feature_i),
+				create {E2B_CLASS_C}.make (a_feature.associated_class))
 		end
 
 	load_class (a_class: CLASS_I)
