@@ -477,23 +477,34 @@ function int_to_natural_64(i: int) returns (int);
 axiom (forall i: int :: { int_to_natural_64(i) } is_natural_64(i) ==> int_to_natural_64(i) == i);
 axiom (forall i: int :: { int_to_natural_64(i) } is_natural_64(int_to_natural_64(i)));
 
+// SMT real-to-integer conversion rounds down. Eiffel truncates towards zero.
+function {:inline} truncate_real(r: real): int {
+  if r < 0.0 then -int(-r) else int(r)
+}
+
 function real_to_integer_32(r: real) returns (int);
-axiom (forall r: real :: { real_to_integer_32(r) } is_integer_32(int(r)) ==> real_to_integer_32(r) == int(r));
-axiom (forall r: real :: { real_to_integer_32(r) } (!is_integer_32(int(r)) && r < 0.0) ==> real_to_integer_32(r) == -2147483648);
-axiom (forall r: real :: { real_to_integer_32(r) } (!is_integer_32(int(r)) && r > 0.0) ==> real_to_integer_32(r) ==  2147483647);
+axiom (forall r: real :: { real_to_integer_32(r) } is_integer_32(truncate_real(r)) ==> real_to_integer_32(r) == truncate_real(r));
+axiom (forall r: real :: { real_to_integer_32(r) } (!is_integer_32(truncate_real(r)) && r < 0.0) ==> real_to_integer_32(r) == -2147483648);
+axiom (forall r: real :: { real_to_integer_32(r) } (!is_integer_32(truncate_real(r)) && r > 0.0) ==> real_to_integer_32(r) ==  2147483647);
 
 function real_to_integer_64(r: real) returns (int);
-axiom (forall r: real :: { real_to_integer_64(r) } is_integer_64(int(r)) ==> real_to_integer_64(r) == int(r));
-axiom (forall r: real :: { real_to_integer_64(r) } (!is_integer_64(int(r)) && r < 0.0) ==> real_to_integer_64(r) == -9223372036854775808);
-axiom (forall r: real :: { real_to_integer_64(r) } (!is_integer_64(int(r)) && r > 0.0) ==> real_to_integer_64(r) ==  9223372036854775807);
+axiom (forall r: real :: { real_to_integer_64(r) } is_integer_64(truncate_real(r)) ==> real_to_integer_64(r) == truncate_real(r));
+axiom (forall r: real :: { real_to_integer_64(r) } (!is_integer_64(truncate_real(r)) && r < 0.0) ==> real_to_integer_64(r) == -9223372036854775808);
+axiom (forall r: real :: { real_to_integer_64(r) } (!is_integer_64(truncate_real(r)) && r > 0.0) ==> real_to_integer_64(r) ==  9223372036854775807);
 
 // Arithmetic functions
 
 function add(a, b: int): int { a + b }
 function subtract(a, b: int): int { a - b }
 function multiply(a, b: int): int { a * b }
-function modulo(a, b: int): int { a mod b }
-function divide(a, b: int): int { a div b }
+// Callers must establish b != 0 and rule out unrepresentable signed quotients.
+function {:inline} divide(a: int, b: int): int {
+  if b < 0 then
+    (if a < 0 then (-a) div (-b) else -(a div (-b)))
+  else
+    (if a < 0 then -((-a) div b) else a div b)
+}
+function {:inline} modulo(a: int, b: int): int { a - b * divide(a, b) }
 
 function min(a, b: int): int { if a <= b then a else b }
 function max(a, b: int): int { if a >= b then a else b }

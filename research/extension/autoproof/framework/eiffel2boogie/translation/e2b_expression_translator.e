@@ -328,7 +328,7 @@ feature -- Visitors
 			-- Process binary node `a_node' with operator `a_operator'.
 		local
 			l_class: E2B_CLASS_C
-			l_left, l_right: IV_EXPRESSION
+			l_left, l_right, l_quotient: IV_EXPRESSION
 			l_boogie_type: IV_TYPE
 			l_fcall: IV_FUNCTION_CALL
 			l_fname: STRING
@@ -342,7 +342,21 @@ feature -- Visitors
 			l_boogie_type := types.for_class_type (class_type_in_current_context (a_node.type))
 
 			l_class := class_type_in_current_context (a_node.left.type).base_class
-			if attached l_class and then l_class.is_logical then
+			if a_operator ~ "div" or else a_operator ~ "mod" then
+				add_safety_check (factory.not_equal (l_right, factory.int_value (0)),
+					"check", "nonzero_divisor", context_line_number)
+				l_quotient := factory.function_call ("divide", <<l_left, l_right>>, types.int)
+				if a_node.type.is_integer then
+					l_fname := "is_" + a_node.type.base_class.name.as_lower
+					add_safety_check (factory.function_call (l_fname, <<l_quotient>>, types.bool),
+						"overflow", "division_overflow", context_line_number)
+				end
+				if a_operator ~ "div" then
+					last_expression := l_quotient
+				else
+					last_expression := factory.function_call ("modulo", <<l_left, l_right>>, types.int)
+				end
+			elseif attached l_class and then l_class.is_logical then
 				check a_operator ~ "==" or a_operator ~ "!=" end
 				(create {E2B_CUSTOM_LOGICAL_HANDLER}).handle_binary (Current, l_class, l_left, l_right, a_operator)
 			elseif is_in_quantifier and options.is_triggering_on_arithmetic then
@@ -380,7 +394,7 @@ feature -- Visitors
 			if
 				options.is_checking_overflow and then
 				(a_node.left.type.is_integer or a_node.left.type.is_natural) and then
-				(a_operator ~ "+" or a_operator ~ "-")
+				(a_operator ~ "+" or a_operator ~ "-" or a_operator ~ "*")
 			then
 					-- Arithmetic operation
 				l_fname := "is_" + a_node.left.type.base_class.name.as_lower
@@ -593,7 +607,11 @@ feature -- Visitors
 	process_bin_mod_b (a_node: BIN_MOD_B)
 			-- <Precursor>
 		do
-			process_binary (a_node, "mod")
+			if a_node.is_built_in then
+				process_binary (a_node, "mod")
+			else
+				process_binary_infix (a_node)
+			end
 		end
 
 	process_bin_ne_b (a_node: BIN_NE_B)
