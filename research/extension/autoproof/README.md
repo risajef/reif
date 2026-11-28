@@ -44,6 +44,23 @@ The AutoProof toolchain uses:
 See the [installation instructions](/docs/installation.md) for the Boogie
 tool installation and for linking the matching AutoProof support files.
 
+## Verify from the command line
+
+Both command spellings run the same verifier. Use `-verify` once per
+argument, or put `-autoproof` last to pass a list of targets and settings.
+For example, these commands check the same feature.
+
+```sh
+ec -config project.ecf -verify printtime:false -verify MY_CLASS.my_feature
+ec -config project.ecf -autoproof printtime:false MY_CLASS.my_feature
+```
+
+Both accept class names, qualified feature names and Eiffel source paths.
+Use `group:name` to select a cluster or `collection:cluster` to select project
+clusters. `-boogie` also accepts the trailing argument list. Existing
+`-verify` scripts can continue to use its verification failure exit status.
+With `-autoproof` and `-boogie`, read the proof outcomes from the output.
+
 ## Proof status in EiffelStudio
 
 Use the feature or class context menu to start AutoProof. The AutoProof tool

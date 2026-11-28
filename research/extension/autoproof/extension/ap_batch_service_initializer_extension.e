@@ -12,7 +12,6 @@ feature
 	cli_option_extensions: ARRAYED_LIST [COMMAND_LINE_OPTION_EXTENSION_S]
 		do
 			Result := Precursor
-			Result.extend (create {BOOGIE_VERIFICATION_COMMAND_LINE_EXTENSION}.make (agent ({ES}.command_line_io).output_window))
 			Result.extend (create {AP_COMMAND_LINE_OPTION_EXTENSION}.make (agent ({ES}.command_line_io).output_window))
 		end
 

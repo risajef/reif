@@ -197,11 +197,11 @@ feature {NONE} -- Building test projects
 			es.execute (es.preference_access)
 
 			results.wipe_out
-			command.autoproof.add_notification (agent results.extend (?))
-			command.main_execute
+			command.set_result_observer (agent results.extend (?))
+			command.execute
 		end
 
-	command: E_AUTOPROOF
+	command: EWB_BOOGIE_VERIFICATION
 			-- Configurable autoproof verification
 
 	results: LINKED_LIST [E2B_RESULT]

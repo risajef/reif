@@ -36,7 +36,7 @@
 		<library name="eiffel2boogie" location="$EIFFEL_SRC\..\research\extension\autoproof\framework\eiffel2boogie\eiffel2boogie.ecf"/>
 		<library name="interface_names" location="$EIFFEL_SRC\framework\interface_names\interface_names.ecf"/>
 		<cluster name="autoproof_extension" location="$EIFFEL_SRC\..\research\extension\autoproof\Eiffel\" recursive="true">
-			<visible class="E_AUTOPROOF"/>
+			<visible class="EWB_BOOGIE_VERIFICATION"/>
 			<visible class="EC_COMMAND_LINE_OPTION_EXTENSION"/>
 			<file_rule>
 				<exclude>/interface/graphical</exclude>

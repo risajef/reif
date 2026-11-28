@@ -24,48 +24,90 @@ inherit
 	SHARED_SERVER
 
 create
-	make_with_arguments
+	make
 
 feature {NONE} -- Initialization
 
-	make_with_arguments (
-		a_arguments: LIST [READABLE_STRING_GENERAL];
-		a_get_output_window: FUNCTION [OUTPUT_WINDOW])
-			-- Initialize with `a_arguments'.
-			--
-			-- Each arguments can be:
-			-- * `CLASS_NAME` - to verify whole class `CLASS_NAME`
-			-- * `CLASS_NAME.f_name` - to verify feature `f_name` in `CLASS_NAME`
-			-- * Path to class file - to verify class
-			--
-			-- `a_get_output_window`: AutoProof output sink. Will be called once
-			--   at the beginning of the execution.
-		require
-			a_arguments_attached: a_arguments /= Void
+	make (a_get_output_window: FUNCTION [OUTPUT_WINDOW])
 		do
 			get_output_window := a_get_output_window
-
 			create user_options.make
 			user_options.compare_objects
 			create selection.make
-			from
-				a_arguments.start
-			until
-				a_arguments.after
-			loop
-				if a_arguments.item.starts_with ("-") then
-					user_options.extend (a_arguments.item)
-					a_arguments.forth
-					if not a_arguments.after and a_arguments.item.is_integer then
-						user_options.extend (a_arguments.item)
-						a_arguments.forth
-					end
-				else
-					selection.extend (a_arguments.item)
-					a_arguments.forth
-				end
-			end
+			create groups.make
 		end
+
+feature -- Verification request
+
+	add_selection (value: READABLE_STRING_32)
+			-- Select a class, a feature or an Eiffel source path.
+		do
+			selection.extend (value)
+		end
+
+	add_class (class_name: READABLE_STRING_32)
+		do
+			add_selection (class_name)
+		end
+
+	add_feature (feature_name, class_name: READABLE_STRING_32)
+		do
+			add_selection (class_name + "." + feature_name)
+		end
+
+	add_group (group_name: READABLE_STRING_32)
+		do
+			groups.extend (group_name)
+		end
+
+	add_cluster_collection
+		do
+			is_cluster_collection_requested := True
+		end
+
+	add_override_collection
+		do
+			is_override_collection_requested := True
+		end
+
+	add_legacy_option (value: READABLE_STRING_32)
+		do
+			user_options.extend (value)
+		end
+
+	set_html (value: BOOLEAN)
+		do
+			is_html := value
+		end
+
+	set_measured (value: BOOLEAN)
+		do
+			is_measured := value
+		end
+
+	set_result_observer (observer: PROCEDURE [E2B_RESULT])
+			-- Observe structured verification results.
+		do
+			result_observer := observer
+		end
+
+	enable_failure_status
+			-- Use the compiler's existing `-verify` failure exit status.
+		do
+			is_failure_status_enabled := True
+		end
+
+feature {NONE} -- Request state
+
+	groups: LINKED_LIST [READABLE_STRING_32]
+
+	is_cluster_collection_requested, is_override_collection_requested: BOOLEAN
+
+	is_html, is_measured, is_failure_status_enabled, has_failed: BOOLEAN
+
+	result_observer: detachable PROCEDURE [E2B_RESULT]
+
+feature -- Output
 
 	get_output_window: FUNCTION [OUTPUT_WINDOW]
 
@@ -113,9 +155,7 @@ feature -- Execution
 			-- <Precursor>
 		local
 			html_writer: E2B_HTML_OUTPUT
-			l_html: BOOLEAN
-			l_measure: BOOLEAN
-			l_start, l_duration: NATURAL_64
+					l_start, l_duration: NATURAL_64
 		do
 			create autoproof.make
 			if has_option ("-fix") then
@@ -209,16 +249,17 @@ feature -- Execution
 				options.set_bulk_verification_enabled (False)
 				options.set_max_parallel_boogies (option_argument ("-forked", options.max_parallel_boogies).max (1))
 			end
-			l_measure := has_option ("-measure")
-			l_html := has_option ("-html")
-				-- Load input
-			if selection.is_empty then
+				-- Load the selection, or the entire project for a bare legacy command.
+			if selection.is_empty and groups.is_empty and
+				not is_cluster_collection_requested and not is_override_collection_requested
+			then
 				load_universe
 			else
 				load_selection
+				load_groups
 			end
 
-			if l_html then
+			if is_html or has_option ("-html") then
 				create html_writer
 				html_writer.print_header
 				autoproof.add_notification (agent html_writer.print_verification_result (?))
@@ -226,6 +267,12 @@ feature -- Execution
 				autoproof.add_notification (agent print_result (?))
 			end
 
+			if attached result_observer as observer then
+				autoproof.add_notification (observer)
+			end
+			if is_failure_status_enabled then
+				autoproof.add_notification (agent record_status)
+			end
 			l_start := current_time_millis
 
 			if options.is_bulk_verification_enabled then
@@ -235,16 +282,27 @@ feature -- Execution
 			end
 			l_duration := current_time_millis - l_start
 
-			if l_html then
+			if attached html_writer then
 				html_writer.print_footer
 			end
 
-			if l_measure then
-				if l_html then
+			if is_measured or has_option ("-measure") then
+				if attached html_writer then
 					output_window.add ("<p>Total time: " + l_duration.out + "</p>")
 				else
 					output_window.add ("Total time: " + l_duration.out + "%N")
 				end
+			end
+			if has_failed then
+				error_handler.checksum
+			end
+		end
+
+	record_status (verification_result: E2B_RESULT)
+		do
+			if not verification_result.is_verification_successful and then not has_failed then
+				has_failed := True
+				error_handler.insert_error (create {AP_VERIFICATION_FAILURE}.make)
 			end
 		end
 
@@ -543,6 +601,30 @@ feature {NONE} -- Implementation
 			end
 		end
 
+	load_groups
+			-- Select named clusters and any requested cluster collections.
+		do
+			across groups as group_name loop
+				if attached universe.cluster_of_name (group_name) as cluster then
+					autoproof.add_group (cluster)
+				else
+					output_window.add ({STRING_32} "Group " + group_name + " is not in the system.%N")
+				end
+			end
+			if attached universe.target as target then
+				if is_cluster_collection_requested then
+					across target.clusters as cluster loop
+						autoproof.add_group (cluster)
+					end
+				end
+				if is_override_collection_requested then
+					across target.overrides as cluster loop
+						autoproof.add_group (cluster)
+					end
+				end
+			end
+		end
+
 	class_by_path (path: PATH): detachable CLASS_I
 			-- Find class by it's path.
 			-- Void if class was not found
@@ -562,7 +644,7 @@ feature {NONE} -- Implementation
 			if a_class.is_compiled then
 				l_feature := a_class.compiled_class.feature_named_32 (a_feature_name)
 				if l_feature /= Void then
-					autoproof.add_feature (create {E2B_FEATURE_I}.make (l_feature))
+					autoproof.add_feature_of_class (create {E2B_FEATURE_I}.make (l_feature), create {E2B_CLASS_C}.make (a_class.compiled_class))
 				else
 					print ({STRING_32} "Feature " + a_class.name + "." + a_feature_name + " not found (skipped).%N")
 				end

@@ -84,6 +84,21 @@ jobs:
           test -x EIFGENs/batch/W_code/ecb
           echo "AP_EXE=$(pwd)/EIFGENs/batch/W_code/ecb" >> "$GITHUB_ENV"
 
+      - name: Compare AutoProof command spellings
+        timeout-minutes: 3
+        run: |
+          project=$(mktemp -d)
+          cd "$project"
+          config="$AP/library/base/base-scoop-safe.ecf"
+          target="$AP/library/base/base2/cell/v_cell.e"
+          "$AP_EXE" -batch -verify printtime:false -verify "$target" -config "$config" > verify.log 2>&1
+          "$AP_EXE" -batch -config "$config" -autoproof printtime:false "$target" > autoproof.log 2>&1
+          for command in verify autoproof; do
+            sed -n '/^======================================$/,$p' "$command.log" > "$command.proof"
+            grep -Fxq 'Successfully verified.' "$command.proof"
+          done
+          diff -u verify.proof autoproof.proof
+
       - name: Compile GUI target
         timeout-minutes: 15
         run: |

@@ -17,8 +17,13 @@ feature
 	make (a_get_output_window: FUNCTION [OUTPUT_WINDOW])
 			-- `a_output_window`: usually `{ES}.command_line_io.output_window`
 		do
-			get_output_window := a_get_output_window
+			create autoproof_command.make (a_get_output_window)
 		end
+
+feature {NONE} -- Access
+
+	autoproof_command: EWB_BOOGIE_VERIFICATION
+			-- Command to launch AutoProof.
 
 feature {NONE} -- Clean up
 
@@ -34,8 +39,10 @@ feature -- Access
 			-- `unknown_option` if the option is not recognized.
 		do
 			Result :=
-				if help.has (o) then
+				if o ~ name_verify then
 					1
+				elseif help.has (o) then
+					all_arguments
 				else
 					unknown_option
 				end
@@ -44,42 +51,55 @@ feature -- Access
 	help: STRING_TABLE [READABLE_STRING_32]
 			-- Help messages indexed by option names.
 		once
-			create Result.make (1)
-			Result [name_verify] := "verify specified components by AutoProof"
+			create Result.make (3)
+			Result [name_autoproof] := "verify specified components by AutoProof (takes the remaining arguments)"
+			Result [name_verify] := "verify specified components by AutoProof (one argument per option)"
+			Result [name_boogie] := "alias for autoproof"
 		end
 
 	command (o: READABLE_STRING_32; a: LIST [READABLE_STRING_32]): detachable E_CMD
-			-- The command to be executed for the command-line option `o` with arguments `a`,
-			-- or `Void` on error or if the option has no associated command.
-			-- In the latter case, `error` contains the error message.
+			-- Register `a` with the same verifier for each command spelling.
 		local
 			argument: READABLE_STRING_32
 		do
-			is_verification_requested := False
-			check
-				from_precondition: a.count = 1
+			error := Void
+			is_verification_requested := o /~ name_verify
+			if o ~ name_verify then
+				autoproof_command.enable_failure_status
 			end
-			argument := a.first
-				-- Register the verification request.
-			if argument.is_empty then
-					-- Error: empty argument.
-				error := locale.translation_in_context ("Empty AutoProof argument.", "command.autoproof")
-			elseif argument.index_of (delimiter, 1) > 0 then
-					-- Explicit argument type.
-				parse (argument, {E2B_SHARED_CONTEXT}.options)
-			elseif argument.has ('.') then
-				add_feature (argument, 0)
-			else
-				add_class (argument)
+			from a.start until a.after or attached error loop
+				argument := a.item
+				a.forth
+				if argument.is_empty then
+					error := locale.translation_in_context ("Empty AutoProof argument.", "command.autoproof")
+				elseif argument.starts_with ("-") then
+					autoproof_command.add_legacy_option (argument)
+					if not a.after and then a.item.is_integer then
+						autoproof_command.add_legacy_option (a.item)
+						a.forth
+					end
+				elseif argument.index_of (delimiter, 1) > 0 and then not is_drive_path (argument) then
+					parse (argument, {E2B_SHARED_CONTEXT}.options)
+				else
+					autoproof_command.add_selection (argument)
+					is_verification_requested := True
+				end
+				if attached error as e then
+					error := locale.formatted_string (locale.translation_in_context ("Error in AutoProof argument %"$1%": $2", "command.autoproof"), argument, e)
+				end
 			end
-			if attached error then
-				error := locale.formatted_string (locale.translation_in_context ("Error in AutoProof argument %"$1%": $2", "command.autoproof"), argument, error)
-			elseif is_verification_requested then
+			if not attached error and is_verification_requested then
 				Result := autoproof_command
 			end
-		ensure then
-			is_request_consistent: is_verification_requested = (Result = autoproof_command)
-			is_error_consistent: attached error implies not is_verification_requested
+		end
+
+feature {NONE} -- Query
+
+	is_drive_path (argument: READABLE_STRING_32): BOOLEAN
+			-- Is `argument` a Windows drive-qualified path?
+		do
+			Result := argument.count >= 3 and then argument [1].is_alpha and then
+				argument [2] = ':' and then (argument [3] = '/' or argument [3] = '\')
 		end
 
 feature {NONE} -- Status report
@@ -111,7 +131,7 @@ feature {NONE} -- Modification
 				is_verification_requested := True
 			end
 		ensure
-			attached error xor is_verification_requested
+			attached error or is_verification_requested
 		end
 
 	add_class (c: READABLE_STRING_32)
@@ -143,6 +163,8 @@ feature {NONE} -- Modification
 feature {NONE} -- Input
 
 	name_verify: STRING_32 = "verify"
+	name_autoproof: STRING_32 = "autoproof"
+	name_boogie: STRING_32 = "boogie"
 			-- The AutoProof option name.
 
 	false_string: STRING_32 = "false"
@@ -324,16 +346,6 @@ feature {NONE} -- Basic operations
 				error := conf_interface_names.e_parse_string_invalid_value
 					(option, input.substring (delimiter_index + 1, input.count), boolean_values)
 			end
-		end
-
-feature {NONE} -- Access
-
-	get_output_window: FUNCTION [OUTPUT_WINDOW]
-
-	autoproof_command: E_AUTOPROOF
-			-- Command to launch AutoProof.
-		once
-			create Result.make (get_output_window)
 		end
 
 note
