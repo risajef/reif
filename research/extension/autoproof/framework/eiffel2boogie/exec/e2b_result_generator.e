@@ -173,18 +173,21 @@ feature {NONE} -- Implementation
 				create l_success
 				l_success.set_feature (l_feature)
 				l_success.set_verification_context (l_context)
+				l_success.set_proof_identity (a_item.name, l_temp.type, l_temp.is_creator)
 				l_success.set_time (a_item.time)
 				last_result.add_result (l_success)
 			elseif a_item.is_inconclusive then
 				create l_inconclusive.make
 				l_inconclusive.set_feature (l_feature)
 				l_inconclusive.set_verification_context (l_context)
+				l_inconclusive.set_proof_identity (a_item.name, l_temp.type, l_temp.is_creator)
 				last_result.add_result (l_inconclusive)
 			else
 				check a_item.is_error end
 				create l_failure.make
 				l_failure.set_feature (l_feature)
 				l_failure.set_verification_context (l_context)
+				l_failure.set_proof_identity (a_item.name, l_temp.type, l_temp.is_creator)
 				l_failure.set_time (a_item.time)
 
 				across a_item.errors as i loop

@@ -13,6 +13,35 @@ feature {NONE} -- Initialization
 			-- Initialize Boogie result.
 		do
 			create verification_results.make
+			create proof_inputs.make (0)
+		end
+
+feature -- Access
+
+	proof_inputs: HASH_TABLE [STRING, PATH]
+			-- Exact theory contents used by this run.
+
+	have_consistent_proof_inputs: BOOLEAN
+			-- Did every step of this run use the same version of each theory file?
+		do
+			Result := not has_conflicting_proof_inputs
+		end
+
+feature {NONE} -- Proof inputs
+
+	has_conflicting_proof_inputs: BOOLEAN
+
+feature -- Element change
+
+	include_proof_inputs (a_inputs: like proof_inputs)
+			-- Register every theory read during verification.
+		do
+			across a_inputs as content loop
+				if attached proof_inputs.item (@ content.key) as l_previous and then not l_previous.same_string (content) then
+					has_conflicting_proof_inputs := True
+				end
+				proof_inputs.force (content, @ content.key)
+			end
 		end
 
 feature -- Access

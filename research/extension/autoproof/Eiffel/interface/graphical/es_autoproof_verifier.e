@@ -7,6 +7,7 @@ class
 inherit
 	DISPOSABLE_SAFE
 	VERIFIER_S
+		redefine feature_proof_status end
 
 feature -- Status report
 
@@ -14,6 +15,11 @@ feature -- Status report
 			-- Is prover running?
 		do
 			Result := (create {ES_AUTOPROOF_BENCH_HELPER}).autoproof.is_running
+		end
+
+	feature_proof_status (f: E_FEATURE): READABLE_STRING_32
+		do
+			Result := autoproof_command.feature_proof_status (f)
 		end
 
 feature -- Verification

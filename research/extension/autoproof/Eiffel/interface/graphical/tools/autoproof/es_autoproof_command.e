@@ -40,6 +40,8 @@ feature {NONE} -- Initialization
 			-- Creation method.
 		do
 			enable_sensitive
+			create proof_history.make (16)
+			create proof_inputs.make (8)
 			set_up_menu_items
 		end
 
@@ -89,12 +91,36 @@ feature -- Execution
 				enable_tool_button
 				window_manager.display_message ("AutoProof canceled")
 
-				event_list.prune_event_items (event_context_cookie)
+				event_list.prune_event_items (diagnostic_cookie)
 
 				create l_error
 				l_error.set_type ("canceled")
 				l_error.set_message ("Execution canceled by user.")
-				event_list.put_event_item (event_context_cookie, create {E2B_VERIFICATION_EVENT}.make (l_error))
+				event_list.put_event_item (diagnostic_cookie, create {E2B_VERIFICATION_EVENT}.make (l_error))
+			end
+		end
+
+	feature_proof_status (a_feature: E_FEATURE): READABLE_STRING_32
+			-- Latest usable proof status of the ordinary routine in this class.
+		local
+			l_type: E2B_CL_TYPE_A
+		do
+			check_proof_freshness
+			Result := "Unverified"
+			l_type := (create {E2B_CLASS_C}.make (a_feature.associated_class)).actual_type
+			across proof_history as entry loop
+				if attached entry.data as r and then attached r.proof_type as t and then
+					t.same_as (l_type) and then not r.is_creation_proof and then
+					attached r.context_feature as f and then f.feature_id = a_feature.feature_id
+				then
+					if attached {E2B_SUCCESSFUL_VERIFICATION} r then
+						Result := "Proven"
+					elseif attached {E2B_INCONCLUSIVE_RESULT} r then
+						Result := "Inconclusive"
+					else
+						Result := "Proof failed"
+					end
+				end
 			end
 		end
 
@@ -131,7 +157,14 @@ feature {NONE} -- Basic operations
 			-- Verify `a_stone'.
 		local
 			l_context: E2B_SHARED_CONTEXT
+			l_generation: NATURAL_64
 		do
+			register_invalidation
+			check_proof_freshness
+			forget_requested_proofs (a_stone)
+			event_list.prune_event_items (diagnostic_cookie)
+			l_generation := proof_generation
+			last_proof_configuration := proof_configuration
 			autoproof := (create {ES_AUTOPROOF_BENCH_HELPER}).autoproof
 			autoproof.reset
 
@@ -175,22 +208,18 @@ feature {NONE} -- Basic operations
 			window_manager.display_message ("AutoProof running")
 
 			if options.is_bulk_verification_enabled then
-				autoproof.add_notification (agent process_result)
+				autoproof.add_notification (agent process_result (?, l_generation))
 				autoproof.verify
 			else
-				event_list.prune_event_items (event_context_cookie)
-				autoproof.add_notification (agent process_partial_result)
+				autoproof.add_notification (agent process_partial_result (?, l_generation))
 				autoproof.verify_forked
 			end
 		end
 
-	process_result (a_result: E2B_RESULT)
+	process_result (a_result: E2B_RESULT; a_generation: NATURAL_64)
 			-- Process verification result.
 		do
-			event_list.prune_event_items (event_context_cookie)
-			across a_result.verification_results as i loop
-				event_list.put_event_item (event_context_cookie, create {E2B_VERIFICATION_EVENT}.make (i))
-			end
+			publish_results (a_result, a_generation)
 			show_proof_tool
 			enable_tool_button
 			if options.is_full_coverage_test_generation_enabled then
@@ -217,15 +246,188 @@ feature {NONE} -- Basic operations
 
 		end
 
-	process_partial_result (a_result: E2B_RESULT)
+	process_partial_result (a_result: E2B_RESULT; a_generation: NATURAL_64)
 			-- Process verification result.
 		do
-			across a_result.verification_results as i loop
-				event_list.put_event_item (event_context_cookie, create {E2B_VERIFICATION_EVENT}.make (i))
-			end
+			publish_results (a_result, a_generation)
 			if autoproof.is_finished then
 				show_proof_tool
 				enable_tool_button
+			end
+		end
+
+	proof_history: STRING_TABLE [E2B_VERIFICATION_EVENT]
+			-- Current proof overview, keyed by Boogie procedure.
+
+	proof_inputs: HASH_TABLE [STRING, PATH]
+			-- Theory snapshot for the current overview.
+
+	last_proof_configuration: detachable STRING
+			-- Verification settings under which the current generation was started.
+
+	proof_configuration: STRING
+			-- Settings that change the proof obligations.
+		do
+			Result := options.is_ownership_enabled.out + options.is_ownership_defaults_enabled.out +
+				options.is_checking_overflow.out + options.is_sound_loop_unrolling_enabled.out +
+				options.is_ignoring_nonvariant.out + options.is_inv_check_independent.out +
+				options.is_postcondition_predicate_enabled.out + options.is_automatic_loop_unrolling_enabled.out +
+				options.loop_unrolling_depth.out + options.is_full_coverage_test_generation_enabled.out +
+				options.is_full_mcdc_test_generation_enabled.out + options.is_postcondition_mutation_enabled.out
+		end
+
+	proof_generation: NATURAL_64
+			-- Incremented each time the proof inputs are invalidated.
+
+	freshness_timer: detachable EV_TIMEOUT
+			-- Detect source edits even when the overview is already open.
+
+	diagnostic_cookie: UUID
+		once
+			Result := {UUID_GENERATOR}.generate_uuid
+		end
+
+	register_invalidation
+		do
+			if not attached freshness_timer then
+				eiffel_project.manager.compile_start_agents.extend (agent on_project_change)
+				eiffel_project.manager.close_agents.extend (agent on_project_change)
+				create freshness_timer.make_with_interval (500)
+				freshness_timer.actions.extend (agent check_proof_freshness)
+			end
+		end
+
+	on_project_change
+			-- A compiler or close action can replace the classes being verified.
+		do
+			invalidate_proofs
+			if attached autoproof as l_prover and then l_prover.is_running then
+				l_prover.cancel
+				enable_tool_button
+			end
+		end
+
+	check_proof_freshness
+		do
+			if (not proof_history.is_empty or else (attached autoproof as a and then a.is_running)) and then
+				(window_manager.has_modified_windows or else workbench.is_changed or else eiffel_project.is_compiling or else
+					last_proof_configuration /~ proof_configuration or else
+					(across proof_inputs as input some not file_content_matches (@ input.key, input) end))
+			then
+				invalidate_proofs
+			end
+		end
+
+	invalidate_proofs
+			-- Conservatively revoke all proofs when the compiled project can change.
+		do
+			proof_generation := proof_generation + 1
+			proof_history.wipe_out
+			proof_inputs.wipe_out
+			if attached service_consumer.service as l_service and then l_service.is_interface_usable then
+				l_service.prune_event_items (event_context_cookie)
+				l_service.prune_event_items (diagnostic_cookie)
+			end
+		end
+
+	file_content_matches (a_path: PATH; a_content: STRING): BOOLEAN
+			-- Does the file still contain the bytes used by the solver?
+		local
+			l_file: PLAIN_TEXT_FILE
+			l_failed: BOOLEAN
+			l_count: INTEGER
+		do
+			if l_failed then
+				Result := False
+			else
+				create l_file.make_with_path (a_path)
+				if l_file.exists and then l_file.is_readable then
+					l_file.open_read
+					l_count := l_file.count
+					if l_count = 0 then
+						Result := a_content.is_empty
+					else
+						l_file.read_stream (l_count)
+						Result := l_file.last_string.same_string (a_content)
+					end
+					l_file.close
+				end
+			end
+		rescue
+			if attached l_file and then l_file.is_open_read then
+				l_file.close
+			end
+			l_failed := True
+			retry
+		end
+
+	forget_requested_proofs (a_stone: detachable STONE)
+			-- Remove old outcomes for the scope being retried.
+		local
+			l_remove: ARRAYED_LIST [READABLE_STRING_GENERAL]
+		do
+			create l_remove.make (0)
+			across proof_history as entry loop
+				if attached entry.data.proof_type as t then
+					if attached {FEATURE_STONE} a_stone as f then
+						if t.base_class.class_id = f.e_feature.associated_class.class_id and then
+							attached entry.data.context_feature as r and then r.feature_id = f.e_feature.feature_id
+						then
+							l_remove.extend (@ entry.key)
+						end
+					elseif attached {CLASSI_STONE} a_stone as c and then attached c.class_i.compiled_class as l_class then
+						if t.base_class.class_id = l_class.class_id then
+							l_remove.extend (@ entry.key)
+						end
+					else
+						l_remove.extend (@ entry.key)
+					end
+				end
+			end
+			across l_remove as key loop
+				event_list.prune_event_item (proof_history [key])
+				proof_history.remove (key)
+			end
+		end
+
+	publish_results (a_result: E2B_RESULT; a_generation: NATURAL_64)
+			-- Record genuine verification outcomes for the current generation.
+		local
+			l_event: E2B_VERIFICATION_EVENT
+			l_is_proof: BOOLEAN
+		do
+			check_proof_freshness
+			if a_generation = proof_generation and then
+				(not a_result.have_consistent_proof_inputs or else
+					(across a_result.proof_inputs as input some not file_content_matches (@ input.key, input) end))
+			then
+				invalidate_proofs
+			end
+			if a_generation = proof_generation and then not window_manager.has_modified_windows then
+				l_is_proof := not (options.is_full_coverage_test_generation_enabled or
+					options.is_full_mcdc_test_generation_enabled or options.is_postcondition_mutation_enabled or
+					options.is_generate_fix_enabled or
+					options.is_generate_minimal_counterexample_enabled or options.is_generate_new_counterexample_enabled) and then
+					options.is_sound_loop_unrolling_enabled and then not a_result.proof_inputs.is_empty and then
+					not (across a_result.autoproof_errors as error some error.type.same_string ("Boogie") end)
+				if l_is_proof then
+					across a_result.proof_inputs as input loop
+						proof_inputs.force (input, @ input.key)
+					end
+				end
+				across a_result.verification_results as r loop
+					create l_event.make (r)
+					if l_is_proof and then attached r.proof_name as key then
+						if attached proof_history.item (key) as l_previous then
+							event_list.prune_event_item (l_previous)
+						end
+						proof_history.force (l_event, key)
+						event_list.put_event_item (event_context_cookie, l_event)
+					elseif not attached {E2B_SUCCESSFUL_VERIFICATION} r then
+							-- Never present synthesized test outcomes as proofs.
+						event_list.put_event_item (diagnostic_cookie, l_event)
+					end
+				end
 			end
 		end
 

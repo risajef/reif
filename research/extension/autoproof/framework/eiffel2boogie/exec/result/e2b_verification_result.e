@@ -24,7 +24,24 @@ feature -- Access
 	verification_context: detachable STRING
 			-- Additional context of verification (if any).
 
+	proof_name: detachable STRING
+			-- Name of the verified Boogie procedure, including its type instantiation.
+
+	proof_type: detachable E2B_TYPE_A
+			-- Type context of the obligation.
+
+	is_creation_proof: BOOLEAN
+			-- Was the feature checked as a creation procedure?
+
 feature -- Element change
+
+	set_proof_identity (a_name: STRING; a_type: E2B_TYPE_A; a_is_creator: BOOLEAN)
+		do
+			proof_name := a_name.twin
+			proof_type := a_type
+			is_creation_proof := a_is_creator
+		end
+
 
 	set_time (a_time: like time)
 			-- Set `time' to `a_time'.

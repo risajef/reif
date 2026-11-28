@@ -41,6 +41,7 @@ feature {ROTA_S, ROTA_TASK_I} -- Basic operations
 				attached initial_result and then
 				attached secondary_result_generator.last_result
 			then
+				initial_result.include_proof_inputs (secondary_result_generator.last_result.proof_inputs)
 				across secondary_result_generator.last_result.successful_verifications as l_second_success loop
 					from
 						l_new_success := True

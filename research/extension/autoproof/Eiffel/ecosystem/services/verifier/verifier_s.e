@@ -18,6 +18,12 @@ feature -- Status report
 		deferred
 		end
 
+	feature_proof_status (f: E_FEATURE): READABLE_STRING_32
+			-- Proof status in the feature's class context.
+		do
+			Result := "Unverified"
+		end
+
 feature -- Verification
 
 	verify_feature (f: E_FEATURE)

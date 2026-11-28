@@ -171,6 +171,7 @@ feature {NONE} -- Implementation
 			create l_output_file.make_with_path (boogie_file_name)
 			l_output_file.open_write
 			append_header (l_output_file)
+			input.file_contents.wipe_out
 			across input.boogie_files as b loop
 				append_file_content (l_output_file, b)
 			end
@@ -256,6 +257,9 @@ feature {NONE} -- Implementation
 			if l_count > 0 then
 				l_input_file.read_stream (l_count)
 				a_file.put_string (l_input_file.last_string)
+				input.file_contents.force (l_input_file.last_string.twin, a_file_name)
+			else
+				input.file_contents.force ("", a_file_name)
 			end
 			l_input_file.close
 			a_file.put_new_line

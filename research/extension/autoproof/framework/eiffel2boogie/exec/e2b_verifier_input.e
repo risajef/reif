@@ -17,6 +17,7 @@ feature {NONE} -- Initialization
 			create boogie_files.make
 			boogie_files.compare_objects
 			create custom_content.make
+			create file_contents.make (0)
 		end
 
 feature -- Access
@@ -25,6 +26,9 @@ feature -- Access
 			-- List of files to include when running Boogie.
 			-- These files will be added before `custom_content' in the order
 			-- they appear in the list.
+
+	file_contents: HASH_TABLE [STRING, PATH]
+			-- Exact contents copied into this verification input.
 
 	custom_content: attached LINKED_LIST [attached STRING]
 			-- Custom content which will be included when running Boogie.
@@ -75,6 +79,7 @@ feature -- Removal
 			-- Remove all input.
 		do
 			boogie_files.wipe_out
+			file_contents.wipe_out
 			custom_content.wipe_out
 		end
 

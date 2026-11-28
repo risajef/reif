@@ -33,7 +33,7 @@ feature -- Modification
 					(if is_running then
 						locale.translation_in_context ("AutoProof is running", "menu.feature")
 					else
-						locale.translation_in_context ("Prove this feature", "menu.feature")
+						locale.translation_in_context ("Prove this feature", "menu.feature") + " (" + s.feature_proof_status (f) + ")"
 					end,
 					icon_pixmaps.verifier_verify_feature_name,
 					not is_running,

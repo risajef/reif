@@ -44,6 +44,21 @@ The AutoProof toolchain uses:
 See the [installation instructions](/docs/installation.md) for the Boogie
 tool installation and for linking the matching AutoProof support files.
 
+## Proof status in EiffelStudio
+
+Use the feature or class context menu to start AutoProof. The AutoProof tool
+keeps the latest outcome for each verification obligation during the session.
+Use its successful-results filter to review proved features. The feature menu
+shows the status for the ordinary routine in the selected class context, while
+the overview also includes creation obligations and generic instantiations.
+
+Proof status is scoped to the compiled project. AutoProof clears the overview
+when the project closes, compilation starts, the IDE detects edited sources,
+or a theory file used by a proof changes. It also clears the status for a
+target before proving that target again. Compilation invalidates the whole
+overview, including proofs of unrelated features. Test outcomes continue to
+appear in AutoTest.
+
 ## Tests
 There are automated tests for AutoProof
 located in `research/extension/autoproof/framework/eiffel2boogie/tests`.
