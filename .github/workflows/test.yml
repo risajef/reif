@@ -14,7 +14,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '6'
+          dotnet-version: '8.0.x'
 
       - name: Install EiffelStudio
         env:
@@ -47,20 +47,11 @@ jobs:
 
           echo "$ISE_EIFFEL/studio/spec/$ISE_PLATFORM/bin" >> "$GITHUB_PATH"
 
-      - name: Install boogie
+      - name: Install Boogie and AutoProof support files
         run: |
-          git clone https://github.com/boogie-org/boogie.git
-          cd boogie
-          git checkout v2.11.1
-          dotnet build Source/Boogie.sln
-
-          mkdir $ISE_EIFFEL/studio/tools/boogie
-          mkdir $ISE_EIFFEL/studio/tools/autoproof
-
-          cp -rp $AP/* $ISE_EIFFEL/studio/tools/autoproof
-
-          cp -rp Source/BoogieDriver/bin/Debug/net6.0/* $ISE_EIFFEL/studio/tools/boogie/
-          mv $ISE_EIFFEL/studio/tools/boogie/BoogieDriver $ISE_EIFFEL/studio/tools/boogie/boogie
+          dotnet tool install Boogie --version 3.5.8 --tool-path "$ISE_EIFFEL/studio/tools/boogie"
+          "$ISE_EIFFEL/studio/tools/boogie/boogie" /version
+          ln -s "$AP" "$ISE_EIFFEL/studio/tools/autoproof"
 
       - name: Install build dependencies
         run: |
@@ -69,7 +60,7 @@ jobs:
 
       - name: Install z3
         env:
-          Z3_URL: https://github.com/Z3Prover/z3/releases/download/z3-4.8.8/z3-4.8.8-x64-ubuntu-16.04.zip
+          Z3_URL: https://github.com/Z3Prover/z3/releases/download/z3-4.11.2/z3-4.11.2-x64-glibc-2.31.zip
         run: |
           wget --no-verbose -O z3.zip $Z3_URL
           unzip z3.zip
@@ -101,28 +92,37 @@ jobs:
           ec -config "$AP/autoproof.ecf" -project_path "$PWD/build/bench" -target bench -melt -batch |& tee bench-build.log
           grep -Fq 'System Recompiled.' bench-build.log
 
-      - name: Check sequence theory for unsound proofs
+      - name: Check Boogie theory and counterexamples
         timeout-minutes: 5
         run: |
           tests="$AP/framework/eiffel2boogie/tests"
           boogie="$ISE_EIFFEL/studio/tools/boogie/boogie"
           # Boogie may exit successfully when assertions fail, so check each outcome.
-          "$boogie" /trace "$AP/base_theory.bpl" \
-            "$AP/library/base/mml/"*.bpl "$tests/sequence_axioms.bpl" |& tee sequence_axioms.log
+          set -o pipefail
+          "$boogie" /trace /typeEncoding:p /timeLimit:20 /errorLimit:0 /mv:theory.model \
+            "$AP/base_theory.bpl" "$AP/agents.bpl" "$AP/arrays.bpl" "$AP/special.bpl" "$AP/tuples.bpl" \
+            "$AP/library/base/mml/"*.bpl \
+            "$tests/sequence_axioms.bpl" "$tests/type_axioms.bpl" |& tee theory.log
           python3 - <<'PYTHON'
           import re
           from pathlib import Path
 
-          log = Path("sequence_axioms.log").read_text()
+          log = Path("theory.log").read_text()
           expected = {
               "empty_removal_probe": "error",
               "singleton_removal_probe": "error",
               "valid_removal_length": "verified",
+              "type_partial_order": "verified",
+              "inheritance_and_attachment": "verified",
+              "reverse_conformance_probe": "error",
           }
-          pattern = r"^Verifying (\w+) \.\.\.\s*\n\s*\[[^\n]+\]\s+(\w+)\s*$"
+          pattern = r"^Verifying (\w+) \.\.\.[^\S\n]*\n(?:\[TRACE\][^\n]*\n)*\s*\[[^\n]+\]\s+(\w+)\s*$"
           outcomes = dict(re.findall(pattern, log, re.M))
-          if outcomes != expected or not re.search(r"^Boogie program verifier finished with 1 verified, 2 errors$", log, re.M):
-              raise SystemExit(f"Unexpected sequence proof outcomes: {outcomes}")
+          if outcomes != expected or not re.search(r"^Boogie program verifier finished with 3 verified, 3 errors$", log, re.M):
+              raise SystemExit(f"Unexpected theory proof outcomes: {outcomes}")
+          model = Path("theory.model").read_text().splitlines()
+          if model.count("*** MODEL") != 3 or model.count("*** END_MODEL") != 3:
+              raise SystemExit("Boogie did not emit three complete counterexample models")
           PYTHON
 
       - name: Precompile test precompiles
@@ -219,6 +219,7 @@ jobs:
           path: |
             bench-build.log
             test_out.txt
-            sequence_axioms.log
+            theory.log
+            theory.model
             base-verification/logs
             research/extension/autoproof/framework/eiffel2boogie/tests/*tests.txt

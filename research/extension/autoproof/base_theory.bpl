@@ -58,17 +58,22 @@ const unique NONE: Type; // Type for NONE
 function type_of(o: ref): Type;
 function is_frozen(t: Type): bool;
 
+// Boogie 3 removed the built-in partial-order operator. Keep its semantics
+// on Eiffel types, with the generated inheritance axioms defining each type's parents.
+function is_subtype(child: Type, parent: Type): bool;
+axiom (forall t: Type :: { is_subtype(t, t) } is_subtype(t, t));
+axiom (forall a, b: Type :: { is_subtype(a, b), is_subtype(b, a) }
+  is_subtype(a, b) && is_subtype(b, a) ==> a == b);
+axiom (forall a, b, c: Type :: { is_subtype(a, b), is_subtype(b, c), is_subtype(a, c) }
+  is_subtype(a, b) && is_subtype(b, c) ==> is_subtype(a, c));
+
 // Typing axioms
-axiom (forall t: Type :: { ANY <: t } ANY <: t <==> t == ANY);
-axiom (forall t: Type :: t <: ANY); // All types inherit from ANY.
-// axiom (forall t: Type :: NONE <: t); // NONE inherits from all types.
-// axiom (forall h: HeapType :: IsHeap(h) ==> h[Void, allocated]); // Void is always allocated.
+axiom (forall t: Type :: { is_subtype(ANY, t) } is_subtype(ANY, t) <==> t == ANY);
+axiom (forall t: Type :: { is_subtype(t, ANY) } is_subtype(t, ANY));
 axiom (forall h: HeapType, f: Field ref, o: ref :: IsHeap(h) && h[o, allocated] ==> h[h[o, f], allocated]); // All reference fields are allocated.
-axiom (forall r: ref :: (r == Void) <==> (type_of(r) == NONE)); // Void is only reference of type NONE.
-// axiom (forall a, b: ref :: (type_of(a) != type_of(b)) ==> (a != b)); // Objects that have different dynamic type cannot be aliased.
-// axiom (forall t: Type :: is_frozen(t) ==> (forall t2: Type :: t2 <: t ==> t2 == t || t2 == NONE)); // Only NONE inherits from frozen types.
-axiom (forall t: Type, r: ref :: { is_frozen(t), type_of(r) } (r != Void && type_of(r) <: t && is_frozen(t)) ==> (type_of(r) == t)); // Non-void references of a frozen type are exact.
-// axiom (forall h: HeapType, t: Type, o: ref :: { is_frozen(t), attached_exact(h, o, t) } IsHeap(h) && is_frozen(t) && attached(h, o, t) ==> attached_exact(h, o, t));
+axiom (forall r: ref :: (r == Void) <==> (type_of(r) == NONE)); // Void is the only reference of type NONE.
+axiom (forall t: Type, r: ref :: { is_frozen(t), type_of(r) }
+  r != Void && is_subtype(type_of(r), t) && is_frozen(t) ==> type_of(r) == t);
 
 // ----------------------------------------------------------------------
 // Built-in attributes
@@ -365,7 +370,7 @@ function detachable_exact(heap: HeapType, o: ref, t: Type) returns (bool) {
 
 // Reference `o' is attached and conforms to type `t' on heap `heap'.
 function attached(heap: HeapType, o: ref, t: Type) returns (bool) {
-	(o != Void) && (heap[o, allocated]) && (type_of(o) <: t)
+	(o != Void) && (heap[o, allocated]) && is_subtype(type_of(o), t)
 }
 
 // Reference `o' is either Void or attached and conforms to `t' on heap `heap'.

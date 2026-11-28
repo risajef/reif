@@ -2,13 +2,13 @@
 // Agent theory
 
 const unique ROUTINE: Type;
-axiom (ROUTINE <: ANY);
+axiom is_subtype(ROUTINE, ANY);
 
 const unique PROCEDURE: Type;
-axiom (PROCEDURE <: ROUTINE);
+axiom is_subtype(PROCEDURE, ROUTINE);
 
 const unique FUNCTION: Type;
-axiom (FUNCTION <: ROUTINE);
+axiom is_subtype(FUNCTION, ROUTINE);
 
 // Precondition functions for different number of arguments
 

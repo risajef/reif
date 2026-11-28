@@ -226,9 +226,7 @@ feature {NONE} -- Implementation
 		end
 
 	generate_inheritance_relations
-			-- Generate axioms
-			-- "TYPE <: PARENT1", "TYPE <: PARENT2", ..., and
-			-- "forall t: Type :: {TYPE <: t} TYPE <: t <==> TYPE == t || PARENT1 <: t || PARENT2 <: t || ...".
+			-- Emit each direct parent edge and define conformance recursively through those parents.
 		local
 			l_parents: FIXED_LIST [E2B_CL_TYPE_A]
 			l_parent: E2B_CL_TYPE_A

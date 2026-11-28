@@ -17,7 +17,8 @@ feature -- Tests
 			create p.make
 			p.parse ("[
 				Verifying quick ...
-				  [2.000 s, 1 proof obligation] verified
+				[TRACE] Using prover: z3
+				  [2.000 s, solver resource count: 42, 1 proof obligation] verified
 				Verifying slower ...
 				  [5.000 s, 1 proof obligation] verified
 				Verifying limited ...

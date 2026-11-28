@@ -195,13 +195,15 @@ feature {NONE} -- Implementation
 			create l_context
 			create l_arguments.make
 			l_arguments.extend ({STRING_32} "/trace")
+				-- AutoProof uses polymorphic heaps and mathematical models.
+			l_arguments.extend ({STRING_32} "/typeEncoding:p")
 			if l_context.options.is_enforcing_timeout then
-				l_arguments.extend ({STRING_32} "/z3opt:/T:" + l_context.options.timeout.out)
+				l_arguments.extend ({STRING_32} "/timeLimit:" + l_context.options.timeout.out)
 			end
 			l_arguments.extend ({STRING_32} "/errorLimit:0")
 			l_arguments.extend ({STRING_32} "/mv:" + model_file_name.name)
 			if attached a_random_seed then
-				l_arguments.extend ({STRING_32} "/proverOpt:O:smt.random_seed =" + a_random_seed)
+				l_arguments.extend ({STRING_32} "/proverOpt:O:smt.random_seed=" + a_random_seed)
 			end
 			l_arguments.extend (boogie_file_name.name)
 

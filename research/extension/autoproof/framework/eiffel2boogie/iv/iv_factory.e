@@ -243,10 +243,10 @@ feature -- Relational operators
 			create Result.make (a_left, "<", a_right, types.bool)
 		end
 
-	sub_type (a_left, a_right: IV_EXPRESSION): IV_BINARY_OPERATION
-			-- Less than operator `<:'.
+	sub_type (a_left, a_right: IV_EXPRESSION): IV_FUNCTION_CALL
+			-- Does the type on the left conform to the type on the right?
 		do
-			create Result.make (a_left, "<:", a_right, types.bool)
+			Result := function_call ("is_subtype", <<a_left, a_right>>, types.bool)
 		end
 
 feature -- Integer operators
@@ -440,7 +440,7 @@ feature -- Axioms
 				-- If the definition is trivially true, no point stating that it is only strengthened.
 			if not a_body.is_true then
 					-- Inheritance axiom:
-					-- type_of(current) <: type  ==> call(heap, current) ==> body
+					-- is_subtype(type_of(current), type)  ==> call(heap, current) ==> body
 				create l_forall.make (implies_ (
 						function_call ("attached", << a_heap, a_current, type_value (a_type) >>, types.bool),
 						implies_ (a_call, a_body)))

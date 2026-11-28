@@ -33,21 +33,16 @@
 This repository is based on EiffelStudio with AutoProof extensions.
 
 ## Dependencies
-AutoProof is known to work with:
-* **EiffelStudio** 24.05 (AutoProof compiled using this version)
-* **Boogie** v2.11.1
-* **Z3** 4.8.8
-  * Z3 version should be compatible with Boogie.
-    For now we recommend to use the version which is used in Boogie's test workflows
-    https://github.com/boogie-org/boogie/blob/master/.github/workflows/test.yml#L14
+The AutoProof toolchain uses:
+
+* **EiffelStudio** 24.05 to compile Reif
+* **Boogie** 3.5.8 on **.NET** 8
+* **Z3** 4.11.2
 
 ## Installation
-The detailed installation instructions are in the [docs folder](/docs/installation.md).
-Contents of `$AP` should be symlinked (or copied) to `$ISE_EIFFEL/studio/tools/autoproof`.
 
-Output of Boogie compilation (`Source/BoogieDriver/bin/Debug/net6.0/*`) should
-be copied inside `$ISE_EIFFEL/studio/tools/boogie/`, also `BoogieDriver` executable
-should be renamed to `boogie`.
+See the [installation instructions](/docs/installation.md) for the Boogie
+tool installation and for linking the matching AutoProof support files.
 
 ## Tests
 There are automated tests for AutoProof

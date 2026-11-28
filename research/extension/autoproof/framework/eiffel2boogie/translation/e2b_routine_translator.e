@@ -1258,7 +1258,8 @@ feature -- Translation: agents
 			l_axiom: IV_AXIOM
 			l_fcall, l_typeof: IV_FUNCTION_CALL
 			l_type_value: IV_VALUE
-			l_binop1, l_binop2, l_binop3: IV_BINARY_OPERATION
+			l_binop2, l_binop3: IV_BINARY_OPERATION
+			l_conformance: IV_FUNCTION_CALL
 			l_post: IV_EXPRESSION
 		do
 			translation_pool.add_type (a_postcondition_type)
@@ -1290,7 +1291,7 @@ feature -- Translation: agents
 			create l_typeof.make ("type_of", types.type)
 			l_typeof.add_argument (l_current)
 			create l_type_value.make (name_translator.boogie_name_for_type (a_postcondition_type), types.type)
-			create l_binop1.make (l_typeof, "<:", l_type_value, types.bool)
+			l_conformance := factory.sub_type (l_typeof, l_type_value)
 
 			l_post := l_contracts.post
 			across ownership_default (False, l_mapping) as defs loop
@@ -1298,7 +1299,7 @@ feature -- Translation: agents
 			end
 
 			create l_binop2.make (l_fcall, "==>", l_post, types.bool)
-			create l_binop3.make (l_binop1, "==>", l_binop2, types.bool)
+			create l_binop3.make (l_conformance, "==>", l_binop2, types.bool)
 
 			create l_forall.make (l_binop3)
 			l_forall.add_bound_variable (l_heap)

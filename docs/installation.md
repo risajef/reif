@@ -25,39 +25,26 @@ the [EiffelStudio installation instructions](https://www.eiffel.org/doc/eiffelst
 Take note of the `ISE_EIFFEL` environment variable. Next steps of
 the installation use this variable.
 
-### Boogie
-To run AutoProof and features depending on static verification you need
-to install *Boogie v2.11.1*. Releases and source code can
-be downloaded from [the official Boogie repository](https://github.com/boogie-org/boogie).
+### Boogie and Z3
 
-To compile this version of Boogie from the source code you need to install
-*.NET SDK 6.0*. You can find downloads and installation instructions
-on [the official page](https://dotnet.microsoft.com/en-us/download/dotnet/6.0).
+Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and
+install Boogie 3.5.8 as a local tool in EiffelStudio's tool directory:
 
-To download and compile the correct version of Boogie execute the following:
 ```bash
-git clone https://github.com/boogie-org/boogie.git
-cd boogie
-git checkout v2.11.1
-dotnet build Source/Boogie.sln
+dotnet tool install Boogie --version 3.5.8 --tool-path "$ISE_EIFFEL/studio/tools/boogie"
+"$ISE_EIFFEL/studio/tools/boogie/boogie" /version
 ```
 
-Boogie files must be installed into the EiffelStudio folder. Copy the contents
-of the`Source/BoogieDriver/bin/Debug/net6.0` folder to a new folder
-`$ISE_EIFFEL/studio/tools/boogie`. Also, rename the Boogie executable `BoogieDriver`
-to `boogie`. The commands for the both steps:
-```bash
-cp -rp Source/BoogieDriver/bin/Debug/net6.0/* $ISE_EIFFEL/studio/tools/boogie/
-mv $ISE_EIFFEL/studio/tools/boogie/BoogieDriver $ISE_EIFFEL/studio/tools/boogie/boogie
-```
+On Windows, use the equivalent path and run `boogie.exe`. If that directory
+contains a manually installed Boogie, move the old installation aside before
+installing the tool. If it already contains a .NET tool installation, use
+`dotnet tool update` with the same version and path.
 
-Boogie requires Z3, so do not skip the installation instructions for Z3.
-
-### Z3
-To use AutoProof you need to install *Z3 4.8.8*. Releases and source code
-can be obtained from [the official Z3 repository](https://github.com/Z3Prover/z3).
-
-After installing Z3 make sure that `z3` is available in `$PATH`.
+Install [Z3 4.11.2](https://github.com/Z3Prover/z3/releases/tag/z3-4.11.2) and
+make sure `z3 -version` reports that version on your `PATH`. This is the
+[version used by Boogie 3.5.8's upstream CI](https://github.com/boogie-org/boogie/blob/v3.5.8/.github/workflows/test.yml).
+Keep the verifier and AutoProof support files from the same Reif checkout.
+The bundled theory and generated Boogie use the same Eiffel type predicates.
 
 ## Compiling Reif
 After installing the dependencies you are ready to compile Reif.
