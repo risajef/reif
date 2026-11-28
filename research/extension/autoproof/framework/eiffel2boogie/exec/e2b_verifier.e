@@ -134,13 +134,14 @@ feature -- Basic operations
 
 	parse_verification_output
 			-- Parse `last_output' and fill `last_result'.
-		require
-			last_output_set: attached last_output
 		local
 			l_boogie_parser: E2B_BOOGIE_OUTPUT_PARSER
 		do
 			create l_boogie_parser.make
-			l_boogie_parser.parse (last_output, last_models)
+			l_boogie_parser.parse (if attached last_output as o then o else {STRING_32} "" end, last_models)
+			if executable.last_exit_code /= 0 then
+				l_boogie_parser.last_result.boogie_errors.extend ("Boogie exited with status " + executable.last_exit_code.out + ".")
+			end
 			internal_last_result := l_boogie_parser.last_result
 		ensure
 			last_result_set: attached last_result

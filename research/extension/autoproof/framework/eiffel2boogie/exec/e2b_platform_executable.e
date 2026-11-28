@@ -7,6 +7,9 @@ deferred class
 inherit
 
 	E2B_EXECUTABLE
+		redefine
+			last_exit_code
+		end
 
 feature -- Access
 
@@ -36,6 +39,14 @@ feature -- Access
 			end
 		end
 
+	last_exit_code: INTEGER
+			-- <Precursor>
+		do
+			if attached process as p and then p.launched and then p.has_exited then
+				Result := p.exit_code
+			end
+		end
+
 feature -- Status report
 
 	is_running: BOOLEAN
@@ -55,47 +66,70 @@ feature -- Basic operations
 	run
 			-- <Precursor>
 		do
-			internal_last_output := Void
-			generate_boogie_file
-			launch_boogie (True)
-			process := Void
+			if prepare_run then
+				launch_boogie (True, Void)
+			end
 		end
 
 	run_asynchronous
 			-- <Precursor>
 		do
-			internal_last_output := Void
-			generate_boogie_file
-			launch_boogie (False)
+			if prepare_run then
+				launch_boogie (False, Void)
+			end
 		end
 
 	run_with_random_seed (a_random_seed: INTEGER)
 			-- <Precursor>
 		do
-			internal_last_output := Void
-			generate_boogie_file
-			launch_boogie_with_random_seeds (False, a_random_seed)
+			if prepare_run then
+				launch_boogie (False, a_random_seed.out)
+			end
 		end
 
 	cancel
 			-- <Precursor>
-		local
-			l_id: INTEGER
 		do
-			if attached process as l_process then
-				l_id := l_process.id
-				if l_process.is_running then
-					l_process.terminate_tree
-					l_process.wait_for_exit_with_timeout (1000)
-					process := Void
-				end
+			if attached process as p and then p.is_running then
+				p.terminate_tree
+				p.wait_for_exit_with_timeout (1000)
 			end
+			process := Void
+			internal_last_output := Void
+			internal_last_model := Void
 		end
 
 feature {NONE} -- Implementation
 
-	is_disposed: BOOLEAN
-			-- Is object already disposed?
+	prepare_run: BOOLEAN
+			-- Clear state from earlier runs and assemble the solver input.
+		local
+			l_model: RAW_FILE
+			l_file: PLAIN_TEXT_FILE
+			l_failed: BOOLEAN
+		do
+			if l_failed then
+				if not attached internal_last_output then
+					internal_last_output := "Unable to prepare the Boogie input or output files."
+				end
+			else
+				process := Void
+				internal_last_output := Void
+				internal_last_model := Void
+				create l_model.make_with_path (model_file_name)
+				if l_model.exists then
+					l_model.delete
+				end
+				generate_boogie_file
+				create l_file.make_with_path (boogie_output_file_name)
+				l_file.open_write
+				l_file.close
+				Result := True
+			end
+		rescue
+			l_failed := True
+			retry
+		end
 
 	internal_last_output: detachable STRING_32
 			-- Last generated output.
@@ -128,7 +162,7 @@ feature {NONE} -- Implementation
 			-- Process running Boogie.
 
 	generate_boogie_file
-			-- Generate Boogie file from input.
+			-- Generate Boogie file from all inputs.
 		local
 			l_output_file: PLAIN_TEXT_FILE
 			u: FILE_UTILITIES
@@ -136,40 +170,29 @@ feature {NONE} -- Implementation
 			u.create_directory_path (boogie_file_name.parent)
 			create l_output_file.make_with_path (boogie_file_name)
 			l_output_file.open_write
-			if l_output_file.is_open_write then
-				append_header (l_output_file)
-				across
-					input.boogie_files as b
-				loop
-					append_file_content (l_output_file, b)
-				end
-				l_output_file.put_string ("// Custom content")
-				l_output_file.put_new_line
-				l_output_file.put_new_line
-				across
-					input.custom_content as c
-				loop
-					l_output_file.put_string (c)
-				end
+			append_header (l_output_file)
+			across input.boogie_files as b loop
+				append_file_content (l_output_file, b)
+			end
+			l_output_file.put_string ("// Custom content%N%N")
+			across input.custom_content as c loop
+				l_output_file.put_string (c)
+			end
+			l_output_file.close
+		rescue
+			if attached l_output_file and then l_output_file.is_open_write then
 				l_output_file.close
-			else
-					-- TODO: error handling
-				check False end
 			end
 		end
 
-	launch_boogie (a_wait_for_exit: BOOLEAN)
-			-- Launch Boogie on generated file.
+	launch_boogie (a_wait_for_exit: BOOLEAN; a_random_seed: detachable STRING)
+			-- Launch Boogie on the generated file.
 		local
-			l_ee: EXECUTION_ENVIRONMENT
 			l_arguments: LINKED_LIST [READABLE_STRING_32]
-			l_process_factory: BASE_PROCESS_FACTORY
+			l_process: BASE_PROCESS
 			l_context: E2B_SHARED_CONTEXT
-			l_plain_text_file: PLAIN_TEXT_FILE
 		do
 			create l_context
-
-				-- Prepare command line arguments
 			create l_arguments.make
 			l_arguments.extend ({STRING_32} "/trace")
 			if l_context.options.is_enforcing_timeout then
@@ -177,121 +200,28 @@ feature {NONE} -- Implementation
 			end
 			l_arguments.extend ({STRING_32} "/errorLimit:0")
 			l_arguments.extend ({STRING_32} "/mv:" + model_file_name.name)
-				-- l_arguments.extend ({STRING_32} "/proverOpt:O:smt.random_seed =" + rand)
+			if attached a_random_seed then
+				l_arguments.extend ({STRING_32} "/proverOpt:O:smt.random_seed =" + a_random_seed)
+			end
 			l_arguments.extend (boogie_file_name.name)
 
-				-- Launch Boogie
-			create l_ee
-			create l_process_factory
-			if {PLATFORM}.is_windows then
-				process := l_process_factory.process_launcher (boogie_executable, l_arguments, l_ee.current_working_path.name)
-				process.set_on_fail_launch_handler (agent handle_launch_failed (boogie_executable, l_arguments))
-			elseif {PLATFORM}.is_unix then
-				process := l_process_factory.process_launcher (boogie_executable, l_arguments, l_ee.current_working_path.name)
-				process.set_on_fail_launch_handler (agent handle_launch_failed (boogie_executable, l_arguments))
-			else
-				check False end
-			end
-
-			process.enable_launch_in_new_process_group
-			create l_plain_text_file.make_with_path (boogie_output_file_name)
-			l_plain_text_file.open_write
-			l_plain_text_file.close
-			process.redirect_output_to_file (boogie_output_file_name.name)
-			process.redirect_error_to_same_as_output
-			process.set_on_terminate_handler (agent handle_terminated)
-			process.set_on_exit_handler (agent handle_terminated)
-
-			process.launch
-			if a_wait_for_exit then
-				process.wait_for_exit
+			l_process := (create {BASE_PROCESS_FACTORY}).process_launcher (boogie_executable, l_arguments,
+				(create {EXECUTION_ENVIRONMENT}).current_working_path.name)
+			process := l_process
+			l_process.set_on_fail_launch_handler (agent handle_launch_failed (boogie_executable))
+			l_process.enable_launch_in_new_process_group
+			l_process.redirect_output_to_file (boogie_output_file_name.name)
+			l_process.redirect_error_to_same_as_output
+			l_process.launch
+			if a_wait_for_exit and then l_process.launched then
+				l_process.wait_for_exit
 			end
 		end
 
-	launch_boogie_with_random_seeds (a_wait_for_exit: BOOLEAN; rand_seed: INTEGER)
-			-- Launch Boogie on generated file.
-		local
-			l_ee: EXECUTION_ENVIRONMENT
-			l_arguments: LINKED_LIST [READABLE_STRING_32]
-			l_process_factory: BASE_PROCESS_FACTORY
-			l_context: E2B_SHARED_CONTEXT
-			l_plain_text_file: PLAIN_TEXT_FILE
+	handle_launch_failed (a_executable: READABLE_STRING_32)
+			-- Preserve the launch failure for the result parser.
 		do
-			create l_context
-				-- Prepare command line arguments
-			create l_arguments.make
-			l_arguments.extend ({STRING_32} "/trace")
-			if l_context.options.is_enforcing_timeout then
-				l_arguments.extend ({STRING_32} "/z3opt:/T:" + l_context.options.timeout.out)
-			end
-			l_arguments.extend ({STRING_32} "/errorLimit:0")
-			l_arguments.extend ({STRING_32} "/mv:" + model_file_name.name)
-			l_arguments.extend ({STRING_32} "/proverOpt:O:smt.random_seed =" + rand_seed.out)
-			l_arguments.extend (boogie_file_name.name)
-
-				-- Launch Boogie
-			create l_ee
-			create l_process_factory
-			if {PLATFORM}.is_windows then
-				process := l_process_factory.process_launcher (boogie_executable, l_arguments, l_ee.current_working_path.name)
-				process.set_on_fail_launch_handler (agent handle_launch_failed (boogie_executable, l_arguments))
-			elseif {PLATFORM}.is_unix then
-				process := l_process_factory.process_launcher (boogie_executable, l_arguments, l_ee.current_working_path.name)
-				process.set_on_fail_launch_handler (agent handle_launch_failed (boogie_executable, l_arguments))
-			else
-				check False end
-			end
-
-			process.enable_launch_in_new_process_group
-			create l_plain_text_file.make_with_path (boogie_output_file_name)
-			l_plain_text_file.open_write
-			l_plain_text_file.close
-			process.redirect_output_to_file (boogie_output_file_name.name)
-			process.redirect_error_to_same_as_output
-			process.set_on_terminate_handler (agent handle_terminated)
-			process.set_on_exit_handler (agent handle_terminated)
-
-			process.launch
-			if a_wait_for_exit then
-				process.wait_for_exit
-			end
-		end
-
-	handle_launch_failed (a_executable: READABLE_STRING_32; a_arguments: LINKED_LIST [READABLE_STRING_32])
-			-- Handle launch of Boogie failed.
-		local
-			l_error: E2B_AUTOPROOF_ERROR
-		do
-			create l_error
-			l_error.set_type ("Boogie")
-			l_error.set_message (messages.boogie_launch_failed (a_executable))
-			if not autoproof_errors.has (l_error) then
-				autoproof_errors.extend (l_error)
-			end
-		end
-
-	handle_terminated
-			-- Handle process finished.
-		do
-				-- if {PLATFORM}.is_windows then
-				-- create l_f1.make_open_read (boogie_output_file_name)
-				-- if input.context /= Void then
-				-- create l_f2.make_open_write ("C:\temp\ap_output-" + input.context + ".txt")
-				-- else
-				-- create l_f2.make_open_write ("C:\temp\ap_output.txt")
-				-- end
-				-- from
-				-- l_f1.start
-				-- until
-				-- l_f1.after
-				-- loop
-				-- l_f1.read_line
-				-- l_f2.put_string (l_f1.last_string)
-				-- l_f2.put_character ('%N')
-				-- end
-				-- l_f1.close
-				-- l_f2.close
-				-- end
+			internal_last_output := messages.boogie_launch_failed (a_executable).to_string_32
 		end
 
 	append_header (a_file: PLAIN_TEXT_FILE)
@@ -314,44 +244,23 @@ feature {NONE} -- Implementation
 		local
 			l_input_file: PLAIN_TEXT_FILE
 			l_count: INTEGER
-			has_error: BOOLEAN
 		do
-			if has_error then
-				if attached l_input_file then
-					if l_input_file.is_open_read then
-						l_input_file.close
-						a_file.put_string ("// Error: unable to read file ")
-					else
-						a_file.put_string ("// Error: unable to open file ")
-					end
-					a_file.put_string ({UTF_CONVERTER}.string_32_to_utf_8_string_8 (a_file_name.name))
-					a_file.put_new_line
-					a_file.put_new_line
-				end
-			else
-				create l_input_file.make_with_path (a_file_name)
-				l_count := l_input_file.count
-				l_input_file.open_read
-				if l_input_file.is_open_read then
-					l_input_file.read_stream (l_count)
-					a_file.put_string ("// File: ")
-					a_file.put_string ({UTF_CONVERTER}.string_32_to_utf_8_string_8 (a_file_name.name))
-					a_file.put_new_line
-					a_file.put_new_line
-					a_file.put_string (l_input_file.last_string)
-					l_input_file.close
-					a_file.put_new_line
-				else
-					a_file.put_string ("// Error: unable to open file ")
-					a_file.put_string ({UTF_CONVERTER}.string_32_to_utf_8_string_8 (a_file_name.name))
-					a_file.put_new_line
-					a_file.put_new_line
-				end
+			create l_input_file.make_with_path (a_file_name)
+			l_input_file.open_read
+			l_count := l_input_file.count
+			a_file.put_string ("// File: ")
+			a_file.put_string ({UTF_CONVERTER}.string_32_to_utf_8_string_8 (a_file_name.name))
+			a_file.put_string ("%N%N")
+			if l_count > 0 then
+				l_input_file.read_stream (l_count)
+				a_file.put_string (l_input_file.last_string)
 			end
+			l_input_file.close
+			a_file.put_new_line
 		rescue
-			if not has_error then
-				has_error := True
-				retry
+			internal_last_output := {STRING_32} "Unable to include Boogie input: " + a_file_name.name
+			if attached l_input_file and then l_input_file.is_open_read then
+				l_input_file.close
 			end
 		end
 
@@ -385,13 +294,9 @@ feature {NONE} -- Output capture
 			create l_file.make_with_path (model_file_name)
 			if l_file.access_exists then -- read model file
 				l_file.open_read
-				l_file.read_stream (100000000)
-				if attached internal_last_model then
-					internal_last_model.copy (l_file.last_string)
-				else
-					create internal_last_model.make_empty
-					internal_last_model.copy (l_file.last_string)
-				end
+				l_file.read_stream (l_file.count)
+				create internal_last_model.make_from_string_general (l_file.last_string)
+				l_file.close
 			end
 		end
 

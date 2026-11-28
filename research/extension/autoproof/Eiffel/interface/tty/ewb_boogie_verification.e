@@ -23,8 +23,6 @@ inherit
 
 	SHARED_SERVER
 
-	EPA_COMPILATION_UTILITY
-
 create
 	make_with_arguments
 
@@ -120,6 +118,9 @@ feature -- Execution
 			l_start, l_duration: NATURAL_64
 		do
 			create autoproof.make
+			if has_option ("-fix") then
+				options.failures_for_fix.wipe_out
+			end
 				-- Load options
 			if user_options.has ("-branchtests") then
 				options.set_full_coverage_test_generation_enabled (True)
@@ -172,20 +173,16 @@ feature -- Execution
 			elseif has_option ("-noautounroll") then
 				options.set_automatic_loop_unrolling_enabled (False)
 			end
-			if user_options.has ("-unrolldepth") then
-				user_options.search ("-unrolldepth")
-				user_options.forth
-				options.set_loop_unrolling_depth (option_argument ("-unrolldepth", user_options.item.to_integer))
+			if has_option ("-unrolldepth") then
+				options.set_loop_unrolling_depth (option_argument ("-unrolldepth", options.loop_unrolling_depth).max (0))
 			end
 			if has_option ("-autoinline") then
 				options.set_automatic_inlining_enabled (True)
 			elseif has_option ("-noautoinline") then
 				options.set_automatic_inlining_enabled (False)
 			end
-			if user_options.has ("-inlinedepth") then
-				user_options.search ("-inlinedepth")
-				user_options.forth
-				options.set_max_recursive_inlining_depth (option_argument ("-inlinedepth", user_options.item.to_integer)) -- options.max_recursive_inlining_depth))
+			if has_option ("-inlinedepth") then
+				options.set_max_recursive_inlining_depth (option_argument ("-inlinedepth", options.max_recursive_inlining_depth).max (0))
 			end
 			if has_option ("-ownership") then
 				options.set_ownership_enabled (True)
@@ -210,7 +207,7 @@ feature -- Execution
 				options.set_bulk_verification_enabled (True)
 			elseif has_option ("-forked") then
 				options.set_bulk_verification_enabled (False)
-				options.set_max_parallel_boogies (option_argument ("-forked", options.max_parallel_boogies))
+				options.set_max_parallel_boogies (option_argument ("-forked", options.max_parallel_boogies).max (1))
 			end
 			l_measure := has_option ("-measure")
 			l_html := has_option ("-html")
@@ -272,7 +269,7 @@ feature -- Execution
 				end
 			end
 
-			if l_index > 0 and then user_options.i_th (l_index + 1).is_integer then
+			if l_index > 0 and then l_index < user_options.count and then user_options.i_th (l_index + 1).is_integer then
 				Result := user_options.i_th (l_index + 1).to_integer
 			else
 				Result := a_default
@@ -282,7 +279,7 @@ feature -- Execution
 feature {NONE} -- Printing console
 
 	print_result (a_result: E2B_RESULT)
-			-- Print results to output.
+			-- Print results to output, then perform any requested follow-up.
 		do
 			if options.is_full_coverage_test_generation_enabled then
 				start_timer
@@ -297,84 +294,87 @@ feature {NONE} -- Printing console
 			else
 				across a_result.verification_results as i loop
 					output_window.add ("======================================%N")
-
-				if attached {E2B_SUCCESSFUL_VERIFICATION} i as l_success then
-					print_successful_verification (l_success)
-
-				elseif attached {E2B_FAILED_VERIFICATION} i as l_failure then
-					print_failed_verification (l_failure)
-
-					if has_option ("-fix") then
-						options.failures_for_fix.extend (l_failure)
+					if attached {E2B_SUCCESSFUL_VERIFICATION} i as l_success then
+						print_successful_verification (l_success)
+					elseif attached {E2B_FAILED_VERIFICATION} i as l_failure then
+						print_failed_verification (l_failure)
+						if has_option ("-fix") then
+							options.failures_for_fix.extend (l_failure)
+						end
+					elseif attached {E2B_AUTOPROOF_ERROR} i as l_error then
+						print_error (l_error)
 					end
-						-- TODO Li: display the failure in the "Faults" tab
-				elseif attached {E2B_AUTOPROOF_ERROR} i as l_error then
-					print_error (l_error)
-				else
-					check False end
 				end
-
-				if has_option ("-fix") then
+				if has_option ("-fix") and then not options.failures_for_fix.is_empty then
 					output_window.add ("fixing start time: " + timer.system_clock.time_now.out + "%N")
 					generate_counterexamples_for_fix
 				elseif has_option ("-validate_fix") then
-				print_potential_fix
-				-- TODO Li: this is a hack to get the context class
-				reverify_with_check_false_instrumented (a_result.verification_results.last.context_class)
+					reverify_fix_candidates (a_result)
 				end
 			end
 		end
-		end
 
-	get_valid_fixes_from_result (a_result: E2B_RESULT)
-			-- Print results to output.
-		do
-			across a_result.verification_results as i loop
-				if attached {E2B_FAILED_VERIFICATION} i as l_failure then
-					options.valid_fixes.extend (l_failure.context_feature.feature_name)
-				end
-			end
-
-			if not options.valid_fixes.is_empty then
-				print_valid_fixes (a_result.verification_results.last.context_class)
-			else
-				output_window.add ("No valid fixes found.%N")
-			end
-
-		end
-
-	print_valid_fixes (a_class: E2B_CLASS_C)
-		-- Print out the ids of valid fixes
-		local
-			l_feature: E2B_FEATURE_I
-			l_match_list: LEAF_AS_LIST
-		do
-			l_match_list := Match_list_server.item (a_class.class_id)
-
-			output_window.add (Msg_valid_proof_fix + "%N")
-
-			across options.valid_fixes as l_name loop
-				l_feature := a_class.feature_named (l_name)
-				output_window.add (l_feature.body.text(l_match_list))
-				output_window.add ("%N------------------------------------------------------------------------------------%N")
-			end
-			output_window.add ("%N")
-			output_window.add ("fixing end time: " + timer.system_clock.time_now.out + "%N")
-		end
-
-	print_potential_fix
-		-- Print out the ids of potential fixes
+	reverify_fix_candidates (a_result: E2B_RESULT)
+			-- Check reachability at entry to each candidate by asserting False in its translation.
 		local
 			l_id: STRING
 		do
+			autoproof.reset
+			options.fix_validation_bodies.wipe_out
 			output_window.add (Msg_potential_proof_fix + " ")
-			across options.potential_fixes_names as l_name loop
-				l_id := l_name.split ('_').last
-				if l_id.is_integer then
-					output_window.add (l_name.split ('_').last + " ")
+			across a_result.successful_verifications as s loop
+				if attached s.context_feature as f and then attached s.context_class as c and then
+					f.feature_name.has_substring ("_id_") and then not options.fix_validation_bodies.has (f.body_index)
+				then
+					autoproof.add_feature_of_class (f, c)
+					options.fix_validation_bodies.extend (f.body_index)
+					l_id := f.feature_name.split ('_').last
+					if l_id.is_integer then
+						output_window.add (l_id + " ")
+					end
 				end
 			end
-			output_window.add ("%N")
+			output_window.add_new_line
+			if options.fix_validation_bodies.is_empty then
+				output_window.add ("No valid fixes found.%N")
+			else
+				autoproof.add_notification (agent print_valid_fixes)
+				autoproof.verify
+			end
+		end
+
+	print_valid_fixes (a_result: E2B_RESULT)
+			-- Print candidates whose synthetic assertion failed.
+		local
+			l_reported_bodies: ARRAYED_LIST [INTEGER]
+			l_match_list: LEAF_AS_LIST
+		do
+			options.fix_validation_bodies.wipe_out
+			create l_reported_bodies.make (0)
+			across a_result.verification_results as i loop
+				if attached {E2B_FAILED_VERIFICATION} i as l_failure and then
+					attached l_failure.context_feature as f and then not l_reported_bodies.has (f.body_index) and then
+					across l_failure.errors as e some
+						attached {E2B_DEFAULT_VERIFICATION_ERROR} e as d and then d.boogie_error.is_assert_error and then
+						d.boogie_error.attributes.item ("tag") ~ options.fix_validation_tag
+					end
+				then
+					if l_reported_bodies.is_empty then
+						output_window.add (Msg_valid_proof_fix + "%N")
+					end
+					l_reported_bodies.extend (f.body_index)
+					l_match_list := Match_list_server.item (f.written_in)
+					output_window.add (f.body.text (l_match_list))
+					output_window.add ("%N------------------------------------------------------------------------------------%N")
+				elseif attached {E2B_AUTOPROOF_ERROR} i as l_error then
+					print_error (l_error)
+				end
+			end
+			if l_reported_bodies.is_empty then
+				output_window.add ("No valid fixes found.%N")
+			else
+				output_window.add ("fixing end time: " + timer.system_clock.time_now.out + "%N")
+			end
 		end
 
 	print_successful_verification (a_success: E2B_SUCCESSFUL_VERIFICATION)
@@ -382,7 +382,7 @@ feature {NONE} -- Printing console
 		local
 			time_string: STRING
 		do
-			print_feature_information_for_success (a_success)
+			print_feature_information (a_success)
 
 			if options.is_print_time then
 				time_string := " (" + time_format.formatted (a_success.time) + "s)"
@@ -420,6 +420,10 @@ feature {NONE} -- Printing console
 				time_string := ""
 			end
 			output_window.add ("Verification failed" + time_string + ".%N")
+			if attached {E2B_INCONCLUSIVE_RESULT} a_failure then
+				a_failure.single_line_message (output_window)
+				output_window.add_new_line
+			end
 			across a_failure.errors as i loop
 				if @i.cursor_index = 1 then
 					output_window.add_new_line
@@ -456,29 +460,6 @@ feature {NONE} -- Printing console
 			end
 			output_window.add (a_error.type + ": ")
 			a_error.single_line_message (output_window)
-			output_window.add_new_line
-		end
-
-	print_feature_information_for_success (a_proc: E2B_VERIFICATION_RESULT)
-			-- Print feature information.
-		do
-			if attached a_proc.context_class then
-				output_window.add_class (a_proc.context_class.original_class)
-			end
-			if attached a_proc.context_feature then
-				output_window.add (".")
-				output_window.add_feature (a_proc.context_feature.e_feature, a_proc.context_feature.feature_name_32)
-				if has_option ("-validate_fix") then
-					if a_proc.context_feature.feature_name.has_substring ("_id_") then
-						options.potential_fixes_names.extend (a_proc.context_feature.feature_name) -- the feature information is missing?
-					end
-				end
-			end
-			if attached a_proc.verification_context then
-				output_window.add (" (")
-				output_window.add (a_proc.verification_context)
-				output_window.add (")")
-			end
 			output_window.add_new_line
 		end
 
@@ -588,51 +569,6 @@ feature {NONE} -- Implementation
 			else
 				print ("Class " + a_class.name + " not compiled (skipped).%N")
 			end
-		end
-
-	reverify_with_check_false_instrumented (a_class: E2B_CLASS_C)
-			-- Load `a_feature' for verification.
-		local
-			l_feature: E2B_FEATURE_I
-			l_match_list: LEAF_AS_LIST
-			l_class_file_name, l_class_text, l_old_class_text: STRING
-			l_class_file_path: PATH
-			l_class_file: PLAIN_TEXT_FILE
-		do
-				l_match_list := Match_list_server.item (a_class.class_id)
-				l_old_class_text := ""
-				l_old_class_text.copy (a_class.ast.text (l_match_list))
-
-				across options.potential_fixes_names as l_name loop
-					l_feature := a_class.feature_named (l_name)
-					if l_feature /= Void then
-						l_feature.e_feature.ast.body.as_routine.replace_subtext ("do", "do%Ncheck False end", True, l_match_list)
-					else
-						print ("Feature " + a_class.name + "." + l_name + " not found (skipped).%N")
-					end
-				end
-
-				l_class_text := a_class.ast.text (l_match_list)
-
-				l_class_file_name := a_class.name
-				l_class_file_path := system.eiffel_project.project_directory.path.extended (l_class_file_name + ".e")
-				create l_class_file.make_with_path (l_class_file_path)
-				l_class_file.open_write
-				l_class_file.put_string (l_class_text)
-				l_class_file.close
-
-				compile_project (eiffel_project, True)
-				l_match_list.remove_modifications
-
-				autoproof.reset
-				across options.potential_fixes_names as l_name loop
-					l_feature := a_class.feature_named (l_name)
-					if l_feature /= Void then
-						autoproof.add_feature (l_feature)
-					end
-				end
-				autoproof.add_notification (agent get_valid_fixes_from_result (?))
-				autoproof.verify
 		end
 
 	load_class (a_class: CLASS_I)

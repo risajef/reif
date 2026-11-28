@@ -83,7 +83,8 @@ feature -- Status report
 	is_verification_successful: BOOLEAN
 			-- Did verification succeed?
 		do
-			Result := not has_execution_errors and then not has_verification_errors
+			Result := not has_execution_errors and then not has_verification_errors and then
+				(across verification_results as r some attached {E2B_SUCCESSFUL_VERIFICATION} r end)
 		end
 
 feature -- Element change

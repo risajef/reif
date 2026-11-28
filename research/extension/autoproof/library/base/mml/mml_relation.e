@@ -56,18 +56,8 @@ feature -- Properties
 			-- Is `x' related `y'?
 		note
 			maps_to: "[]"
-		local
-			i: INTEGER
 		do
-			from
-				i := first_left_index (x)
-			until
-				Result or i = 0
-			loop
-				-- TODO Li*
-				-- Result := model_equals (rights [i], y)
-				-- i := lefts.index_satisfying_from (agent meq_left (x, ?), i + 1)
-			end
+			Result := first_pair_index (x, y) > 0
 		end
 
 	is_empty: BOOLEAN
@@ -183,22 +173,18 @@ feature -- Modification
 			end
 		end
 
-    first_left_index (k: G): INTEGER
-    local
-       i: INTEGER
-    do
-        from
-			i := 1  -- index starts from 1
-		until
-			lefts [i] ~ k or i > lefts.count
-		loop
-			i := i + 1
+	first_left_index (k: G): INTEGER
+			-- Index of the first pair with left component `k', or zero if absent.
+		local
+			i: INTEGER
+		do
+			from i := 1 until i > lefts.count or else Result /= 0 loop
+				if lefts [i] ~ k then
+					Result := i
+				end
+				i := i + 1
+			end
 		end
-
-		if i <= lefts.count then
-		   Result := i
-		end
-    end
 
 	removed (x: G; y: H): MML_RELATION [G, H]
 			-- Current relation with pair (`x', `y') removed if present.
@@ -207,8 +193,8 @@ feature -- Modification
 			rs: ARRAY [H]
 			i: INTEGER
 		do
-			i := first_left_index (x)
-			if i > 0 then -- TODO: incompatible actual argument: and then model_equals (y, rights [i]) then
+			i := first_pair_index (x, y)
+			if i > 0 then
 				create ls.make (1, lefts.count - 1)
 				ls.subcopy (lefts, 1, i - 1, 1)
 				ls.subcopy (lefts, i + 1, lefts.count, i)
@@ -322,6 +308,21 @@ feature -- Modification
 			-- Relation that consists of pairs contained in either `Current' or `other', but not in both.
 		do
 			Result := (Current + other) - (Current * other)
+		end
+
+feature {NONE} -- Implementation
+
+	first_pair_index (x: G; y: H): INTEGER
+			-- Index of the first pair (`x', `y'), or zero if absent.
+		local
+			i: INTEGER
+		do
+			from i := 1 until i > lefts.count or else Result /= 0 loop
+				if lefts [i] ~ x and then rights [i] ~ y then
+					Result := i
+				end
+				i := i + 1
+			end
 		end
 
 feature -- Iterable implementation

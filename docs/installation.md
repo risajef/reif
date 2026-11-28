@@ -76,16 +76,20 @@ git clone git@github.com:CI-CSE/reif.git
 
 ### Setting environment variables
 Several tools in Reif depend on the `$AP` environment variable. It must
-be set to the `research/extensions/autoproof` folder in the Reif source code.
+be set to the `research/extension/autoproof` folder in the Reif source code.
 
 ```bash
-export AP=~/reif/research/extension/autoproof
+# Run from the Reif checkout.
+export EIFFEL_SRC="$PWD/Src"
+export ISE_LIBRARY="$EIFFEL_SRC"
+export GOBO="$EIFFEL_SRC/contrib/library/gobo"
+export AP="$PWD/research/extension/autoproof"
 ```
 
 ### Installation of AutoProof support files
 Make a symbolic link from `$ISE_EIFFEL/studio/tools/autoproof` to the `$AP` folder.
 ```bash
-ln -s $AP $ISE_EIFFEL/studio/tools/autoproof
+ln -s "$AP" "$ISE_EIFFEL/studio/tools/autoproof"
 ```
 
 Symbolic link makes it easier to update files when working with different
@@ -112,7 +116,7 @@ using the command line version.
 
 For example, we can compile the release (finalized) version with GUI:
 ```bash
-ec -config reif/research/autoproof/autoproof.ecf -target bench -finalize -c_compile -batch
+ec -config "$AP/autoproof.ecf" -target bench -finalize -c_compile -batch
 ```
 
 ### Running Reif
@@ -120,7 +124,17 @@ Run the compiled executable which was produced in the previous step.
 
 To quickly test autoproof verification, you can try to verify an example class:
 ```bash
-EIFGENs/bench/F_code/autoproof -config $AP/library/base/base-scoop-safe.ecf -autoproof $AP/library/base/base2/dispenser/v_linked_queue.e
+EIFGENs/bench/F_code/autoproof -config "$AP/library/base/base-scoop-safe.ecf" \
+  -autoproof "$AP/library/base/base2/dispenser/v_linked_queue.e"
 ```
 
 You should see the verification output.
+
+### Keeping generated projects separate
+
+EiffelStudio stores each target's compiler state in `EIFGENs/<target>` under
+the project path. Set `-project_path` to an existing directory dedicated to
+the checkout or toolchain you are building with, and use that same path for
+subsequent commands against the project. When reusing a path after changing
+toolchains or switching worktrees, rebuild that target with `-clean`. The
+fixture runner supports the same setup through `--project-path` and `--clean`.

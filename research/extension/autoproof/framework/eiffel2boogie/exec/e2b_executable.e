@@ -25,6 +25,11 @@ feature -- Access
 		deferred
 		end
 
+	last_exit_code: INTEGER
+			-- Process exit status when available.
+		do
+		end
+
 feature -- Status report
 
 	is_running: BOOLEAN

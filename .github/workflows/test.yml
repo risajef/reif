@@ -1,6 +1,9 @@
 name: Run AutoProof tests
 
-on: [push]
+on: [push, pull_request]
+
+permissions:
+  contents: read
 
 jobs:
   test-linux:
@@ -61,7 +64,7 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update || true
+          sudo apt-get update
           sudo apt-get install libgtk-3-dev
 
       - name: Install z3
@@ -81,14 +84,46 @@ jobs:
 
       - name: Compile C code
         run: |
-          cd research
-          ./compile_c.sh
+          ./research/compile_c.sh
 
       - name: Build EVE ec
         id: build
         run: |
-          ec -config $EXT/autoproof/autoproof.ecf -target batch -freeze -c_compile -batch -target batch
+          ec -config "$AP/autoproof.ecf" -target batch -freeze -c_compile -batch
+          test -x EIFGENs/batch/W_code/ecb
           echo "AP_EXE=$(pwd)/EIFGENs/batch/W_code/ecb" >> "$GITHUB_ENV"
+
+      - name: Compile GUI target
+        timeout-minutes: 15
+        run: |
+          mkdir -p build/bench
+          set -o pipefail
+          ec -config "$AP/autoproof.ecf" -project_path "$PWD/build/bench" -target bench -melt -batch |& tee bench-build.log
+          grep -Fq 'System Recompiled.' bench-build.log
+
+      - name: Check sequence theory for unsound proofs
+        timeout-minutes: 5
+        run: |
+          tests="$AP/framework/eiffel2boogie/tests"
+          boogie="$ISE_EIFFEL/studio/tools/boogie/boogie"
+          # Boogie may exit successfully when assertions fail, so check each outcome.
+          "$boogie" /trace "$AP/base_theory.bpl" \
+            "$AP/library/base/mml/"*.bpl "$tests/sequence_axioms.bpl" |& tee sequence_axioms.log
+          python3 - <<'PYTHON'
+          import re
+          from pathlib import Path
+
+          log = Path("sequence_axioms.log").read_text()
+          expected = {
+              "empty_removal_probe": "error",
+              "singleton_removal_probe": "error",
+              "valid_removal_length": "verified",
+          }
+          pattern = r"^Verifying (\w+) \.\.\.\s*\n\s*\[[^\n]+\]\s+(\w+)\s*$"
+          outcomes = dict(re.findall(pattern, log, re.M))
+          if outcomes != expected or not re.search(r"^Boogie program verifier finished with 1 verified, 2 errors$", log, re.M):
+              raise SystemExit(f"Unexpected sequence proof outcomes: {outcomes}")
+          PYTHON
 
       - name: Precompile test precompiles
         id: build-precomp
@@ -105,243 +140,37 @@ jobs:
           # here (before running tests)
           mkdir -p EIFGENs/batch/Testing/execution/ap_test_examples_executions
 
-          ec -config $EXT/autoproof/autoproof.ecf -target batch -batch -tests |& tee test_out.txt
+          status=0
+          ec -config "$AP/autoproof.ecf" -target batch -batch -tests > test_out.txt 2>&1 || status=$?
+          cat test_out.txt
+          {
+            echo "# EC -tests"
+            echo
+            cat test_out.txt
+          } >> "$GITHUB_STEP_SUMMARY"
 
-          # check that actually nothing fails
-          grep -q "0 failing, 0 unresolved" test_out.txt
-          res=$?
-
-          echo "# EC -tests" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-          cat test_out.txt >> $GITHUB_STEP_SUMMARY
-          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-
-          exit $res
+          (( status == 0 ))
+          grep -Eq '^[[:space:]]*[0-9]+ tests total \([1-9][0-9]* executed, 0 failing, 0 unresolved\)[[:space:]]*$' test_out.txt
 
       - name: Verify AP base
         if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}
-        run: |
-          total=0
-          succeeded=0
-          failed=0
-          error=0
-          timeout=0
-          legacy_failed=0
-          legacy_names=(
-            v_array.e
-            v_array2.e
-            v_doubly_linkable.e
-            v_container.e
-            v_linked_queue_iterator.e
-            v_linked_stack_iterator.e
-            v_arrayed_list_iterator.e
-            v_doubly_linked_list_iterator.e
-            v_linked_list_iterator.e
-            v_hash_table_iterator.e
-            v_iterator.e
-            v_arrayed_list.e
-            v_doubly_linked_list.e
-            v_linked_list.e
-            v_list.e
-            v_hash_table.e
-            v_hash_lock.e
-            v_lock.e
-            v_lock_string.e
-            v_locker_string.e
-            any.e
-            arguments.e
-            arguments_32.e
-            array.e
-            fibonacci.e
-            primes.e
-            simple_array.e
-            simple_list.e
-            std_files.e
-            v_special.e
-            v_string.e
-            mml_map.e
-            mml_pair.e
-            mml_relation.e
-            mml_sequence.e
-          )
-
-          LEGACY_FILE="legacy.txt"
-          FAILED_FILE="failed.txt"
-          ERROR_FILE="error.txt"
-
-          base2dir="$AP/library/base"
-          base2cfg="$base2dir/base-scoop-safe.ecf"
-
-          mkdir base2test
-          cd base2test
-
-          echo "::group::Compile base"
-          $AP_EXE -config $base2cfg
-          echo "::endgroup::"
-
-          echo "# Verify AP Base" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-
-          OUTPUT_TABLE="_output_table_file_"
-
-          echo "<table><tr><th>Class</th><th>Verified?</th><th>Not ignored (not legacy)?</th><th>Time (sec)</th><th>AP output</th><th>Boogie output</th></tr>" \
-            >> $OUTPUT_TABLE
-
-
-          shopt -s globstar
-
-          for f in $base2dir/**/*.e
-          do
-            total=$(( $total+1 ))
-
-            echo "<tr><td>$(basename $f)</td>" >> $OUTPUT_TABLE
-            echo "::group::$(basename $f)"
-
-            rm -f EIFGENs/base-scoop-safe/Proofs/*
-
-            timestart=$(date +%s)
-            timeout -sKILL 120 \
-              $AP_EXE \
-              -config $base2cfg \
-              -autoproof $f |& tee ap.txt
-            timeout_code=${PIPESTATUS[0]}
-            echo "timeout_code=$timeout_code"
-
-            timeend=$(date +%s)
-
-            echo "::endgroup::"
-
-            if [[ "${legacy_names[@]}" =~ $(basename $f) ]]; then
-              is_legacy=1
-            else
-              is_legacy=0
-            fi
-
-            # 137 if COMMAND (or timeout itself) is sent the KILL (9) signal (128+9)
-            if (( timeout_code == 137 )); then
-              echo "  Timeout"
-              echo "<td>:alarm_clock:</td>" >> $OUTPUT_TABLE
-
-              if (( is_legacy == 0 )); then
-                timeout=$(( $timeout+1 ))
-              fi
-            else
-              if grep -q "AutoProof error." ap.txt; then
-                  echo "  Verification error"
-                  echo "<td>Error</td>" >> $OUTPUT_TABLE
-
-                  if (( is_legacy == 0 )); then
-                    error=$(( $error+1 ))
-                    echo $f >> $ERROR_FILE
-                  fi
-              else
-                if grep -q "Verification failed" ap.txt; then
-                  echo "  Failed"
-                  echo "<td>:x:</td>" >> $OUTPUT_TABLE
-
-                  if (( is_legacy == 0 )); then
-                    failed=$(( $failed+1 ))
-                    echo $f >> $FAILED_FILE
-                  fi
-                else
-                  if grep -q "Successfully verified" ap.txt; then
-                    echo "  Succeeded"
-                    echo "<td>:white_check_mark:</td>" >> $OUTPUT_TABLE
-
-                    if (( is_legacy == 0 )); then
-                      succeeded=$(( $succeeded+1 ))
-                    else
-                      echo $f >> $LEGACY_FILE
-                    fi
-                  else
-                    echo "  Execution error"
-                    echo "<td>Execution error</td>" >> $OUTPUT_TABLE
-
-                    if (( is_legacy == 0 )); then
-                      error=$(( $error+1 ))
-                      echo $f >> $ERROR_FILE
-                    fi
-                  fi
-                fi
-              fi
-            fi
-
-            if (( is_legacy == 0 )); then
-              echo "<td>:white_check_mark:</td>" >> $OUTPUT_TABLE
-            else
-              echo "<td></td>" >> $OUTPUT_TABLE
-            fi
-
-            echo "finished in $((timeend-timestart))"
-            echo "<td>$((timeend-timestart))</td>" >> $OUTPUT_TABLE
-
-            echo "<td><details><summary>AP output</summary>" >> $OUTPUT_TABLE
-            echo "" >> $OUTPUT_TABLE
-            echo "\`\`\`" >> $OUTPUT_TABLE
-            cat ap.txt >> $OUTPUT_TABLE
-            echo "\`\`\`" >> $OUTPUT_TABLE
-            echo "" >> $OUTPUT_TABLE
-            echo "</details></td>" >> $OUTPUT_TABLE
-
-            echo "<td><details><summary>Boogie output</summary>" >> $OUTPUT_TABLE
-            echo "" >> $OUTPUT_TABLE
-            echo "\`\`\`" >> $OUTPUT_TABLE
-
-            cat EIFGENs/base-safe-scoop/Proofs/output0.txt >> $OUTPUT_TABLE
-            echo "\`\`\`" >> $OUTPUT_TABLE
-            echo "</details></td>" >> $OUTPUT_TABLE
-
-            echo "</tr>" >> $OUTPUT_TABLE
-            rm ap.txt
-          done
-
-          echo "</table>" >> $OUTPUT_TABLE
-
-          echo "Total: $total, succeeded: $succeeded, failed: $failed, error: $error, timeout: $timeout"
-
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Total**: $total" >> $GITHUB_STEP_SUMMARY
-          echo "* :white_check_mark: verified $succeeded" >> $GITHUB_STEP_SUMMARY
-          echo "* :x: not verified $failed" >> $GITHUB_STEP_SUMMARY
-          echo "* :alarm_clock: timed out $timeout" >> $GITHUB_STEP_SUMMARY
-          echo "* Error $error" >> $GITHUB_STEP_SUMMARY
-
-          cat $OUTPUT_TABLE >> $GITHUB_STEP_SUMMARY
-
-          if (( failed > 0 )) || (( error > 0 )); then
-            if [ -f $FAILED_FILE ]; then
-              echo "Failed files:"
-              cat $FAILED_FILE
-            fi
-            if [ -f $ERROR_FILE ]; then
-              echo "Errored files:"
-              cat $ERROR_FILE
-            fi
-
-            exit 1
-          fi
-          if [ -f $LEGACY_FILE ]; then
-            echo "Legacy files verified. Remove them from legacy list!"
-            cat $LEGACY_FILE
-            exit 1
-          fi
+        timeout-minutes: 45
+        run: bash research/verify_autoproof_base.sh "$AP_EXE" "$AP/library/base" "$GITHUB_STEP_SUMMARY"
 
       - name: Run python tests which should pass
         if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}
         run: |
           cd $AP/framework/eiffel2boogie/tests
+          res=0
           python3 runtests.py \
             --dir $(pwd)/examples \
             --ec $AP_EXE \
             --test-timeout 250 \
-            --ecf $(pwd)/tests.ecf | tee tests.txt
-
-          # python is piped, so take its status from PIPESTATUS
-          res=${PIPESTATUS[0]}
+            --ecf $(pwd)/tests.ecf > tests.txt 2>&1 || res=$?
+          cat tests.txt
 
           echo "# E2B Tests which should pass" >> $GITHUB_STEP_SUMMARY
-          tail -n 1 tests.txt >> $GITHUB_STEP_SUMMARY
+          grep -E '^(passed|failed|error|timeout): [0-9]+$' tests.txt >> "$GITHUB_STEP_SUMMARY" || true
 
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
@@ -354,21 +183,20 @@ jobs:
         if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}
         run: |
           cd $AP/framework/eiffel2boogie/tests
+          res=0
           python3 runtests.py \
             --dir $(pwd)/legacy \
             --ec $AP_EXE \
             --test-timeout 180 \
-            --ecf $(pwd)/tests.ecf | tee tests.txt
-
-          # python is piped, so take its status from PIPESTATUS
-          res=${PIPESTATUS[0]}
+            --ecf $(pwd)/tests.ecf > legacy-tests.txt 2>&1 || res=$?
+          cat legacy-tests.txt
 
           echo "# E2B LEGACY Tests which should fail" >> $GITHUB_STEP_SUMMARY
-          tail -n 1 tests.txt >> $GITHUB_STEP_SUMMARY
+          grep -E '^(passed|failed|error|timeout): [0-9]+$' legacy-tests.txt >> "$GITHUB_STEP_SUMMARY" || true
 
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-          cat tests.txt >> $GITHUB_STEP_SUMMARY
+          cat legacy-tests.txt >> $GITHUB_STEP_SUMMARY
           echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
 
           if (( res == 0 )) || (( res == 2 )); then
@@ -380,3 +208,17 @@ jobs:
 
             exit 1
           fi
+          # Only a clean run with every snapshot mismatching is expected.
+          (( res == 1 ))
+
+      - name: Upload proof logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoproof-logs
+          path: |
+            bench-build.log
+            test_out.txt
+            sequence_axioms.log
+            base-verification/logs
+            research/extension/autoproof/framework/eiffel2boogie/tests/*tests.txt

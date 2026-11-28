@@ -13,6 +13,7 @@ feature {NONE} -- Initialization
 			-- Make error with `a_error_message'.
 		do
 			error_message := a_error_message.twin
+			create related_attributes.make (0)
 		ensure
 			error_message_set: error_message ~ a_error_message
 		end

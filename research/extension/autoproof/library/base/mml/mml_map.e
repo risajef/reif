@@ -175,22 +175,17 @@ feature -- Measurement
 feature -- Comparison
 
 	is_equal (a_other: like Current): BOOLEAN
-			-- Is `a_other' the same sequence as `Current'?
+			-- Does `a_other' contain the same key-value pairs as `Current'?
 		note
 			maps_to: "Map#Equal"
 		local
-			i: INTEGER
+			i, j: INTEGER
 		do
-			if attached {MML_MAP [K, V]} a_other as map and then domain.is_equal (map.domain) then
-				from
-					Result := True
-					i := 1
-				until
-					i > keys.count or not Result
-				loop
-					-- TODO: incompatible actual argument Li* -- Result := model_equals (values [i], map [keys [i]])
-					i := i + 1
-				end
+			Result := count = a_other.count
+			from i := 1 until i > count or else not Result loop
+				j := a_other.first_key_index (keys [i])
+				Result := j > 0 and then meq_value (values [i], a_other.values [j])
+				i := i + 1
 			end
 		end
 
@@ -198,8 +193,14 @@ feature -- Comparison
 			-- Do `a_other' and `Current' have disjoint domains?
 		note
 			maps_to: "Map#Disjoint"
+		local
+			i: INTEGER
 		do
-			-- TODO
+			Result := True
+			from i := 1 until i > count or else not Result loop
+				Result := a_other.first_key_index (keys [i]) = 0
+				i := i + 1
+			end
 		end
 
 feature -- Modification
@@ -230,22 +231,18 @@ feature -- Modification
 			end
 		end
 
-    first_key_index (k: K): INTEGER
-    local
-       i: INTEGER
-    do
-        from
-			i := 1  -- index starts from 1
-		until
-			keys [i] ~ k or i > keys.count
-		loop
-			i := i + 1
+	first_key_index (k: K): INTEGER
+			-- Index of `k', or zero if absent.
+		local
+			i: INTEGER
+		do
+			from i := 1 until i > keys.count or else Result /= 0 loop
+				if meq_key (keys [i], k) then
+					Result := i
+				end
+				i := i + 1
+			end
 		end
-
-		if i <= keys.count then
-		   Result := i
-		end
-    end
 
 	removed (k: K): MML_MAP [K, V]
 			-- Current map without the key `k' and the corresponding value.
@@ -344,19 +341,16 @@ feature -- Iterable implementation
 
 	meq_key (k1, k2: K): BOOLEAN
 			-- Are `k1' and `k2' mathematically equal?
-			-- The same as `model_equals' but with generic arguments.
-			-- Workaround for agent typing problem.
+			-- Use object equality for generic values, including Void.
 		do
-			-- TODO: incompatible actual argument Li * -- Result := model_equals (k1, k2)
+			Result := k1 ~ k2
 		end
 
 	meq_value (v1, v2: V): BOOLEAN
 			-- Are `v1' and `v2' mathematically equal?
-			-- The same as `model_equals' but with generic arguments.
-			-- Workaround for agent typing problem.
+			-- Use object equality for generic values, including Void.
 		do
-			-- TODO: incompatible actual argument Li *
-			-- Result := model_equals (v1, v2)
+			Result := v1 ~ v2
 		end
 
 	new_cursor: ITERATION_CURSOR [K]

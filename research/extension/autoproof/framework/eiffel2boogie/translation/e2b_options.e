@@ -1,4 +1,4 @@
-note
+﻿note
 	description: "[
 		TODO
 	]"
@@ -55,8 +55,7 @@ feature {NONE} -- Initialization
 			create init_states_of_counterexamples.make
 			create uncovered_branch.make (0)
 			create failures_for_fix.make (0)
-			create potential_fixes_names.make (0)
-			create valid_fixes.make (0)
+			create fix_validation_bodies.make (0)
 			create mcdc_decision_exprs.make (0)
 		end
 
@@ -240,11 +239,11 @@ feature -- Generate tests from proof failures
 	failures_for_fix: ARRAYED_LIST [E2B_FAILED_VERIFICATION]
 			-- Target features for fixing
 
-	potential_fixes_names: ARRAYED_LIST [STRING]
-			-- Names of features of potential fixes
+	fix_validation_bodies: ARRAYED_LIST [INTEGER]
+			-- Candidate bodies selected for the fix validation pass.
 
-	valid_fixes: ARRAYED_LIST [STRING]
-			-- Names of features of valid fixes
+	fix_validation_tag: STRING = "autoproof_fix_validation"
+			-- Tag for the synthetic assertion inserted in the validation pass.
 
 	target_error_index: INTEGER
 			-- Index of error in the failed verification

@@ -28,6 +28,8 @@ feature -- Basic operations
 			input_lines := Void
 			current_procedure_result := Void
 			current_procedure_error := Void
+			models := Void
+			current_model_index := 0
 
 				-- Get a list of models
 			if attached a_boogie_models and then not a_boogie_models.is_empty then
@@ -42,7 +44,7 @@ feature -- Basic operations
 				end
 			end
 
-			postprocess_times
+			check_completion (a_boogie_output)
 		end
 
 feature {NONE} -- Implementation
@@ -66,6 +68,7 @@ feature {NONE} -- Implementation
 			-- Parse individual line.
 		local
 			l_line: INTEGER
+			l_outcome: STRING
 		do
 			if version_regexp.matches (a_line) then
 					-- version: version_regexp.captured_substring (1)
@@ -77,44 +80,40 @@ feature {NONE} -- Implementation
 				last_result.set_input_text (input_lines)
 
 			elseif finished_regexp.matches (a_line) then
-					-- nr verified: finished_regexp.captured_substring (1).to_integer
-					-- nr failed: finished_regexp.captured_substring (2).to_integer
-					-- inconclusive text (optional): finished_regexp.captured_substring (3)
-					-- nr inconclusive (optional): finished_regexp.captured_substring (4).to_integer
-				check current_procedure_error = Void end
-				check current_procedure_result = Void or else current_procedure_result.is_error end
+				last_result.set_completion_counts (
+					finished_regexp.captured_substring (1).to_integer,
+					finished_regexp.captured_substring (2).to_integer,
+					summary_count (3) + summary_count (4) + summary_count (5) + summary_count (6))
 
 			elseif verifying_regexp.matches (a_line) then
-					-- name of procedure: verifying_regexp.captured_substring (1)
-				check current_procedure_error = Void end
-				check current_procedure_result = Void or else current_procedure_result.is_error end
+				if attached current_procedure_result as previous and then not previous.is_error then
+					last_result.boogie_errors.extend ("Missing Boogie result for " + previous.name + ".")
+				end
+				current_procedure_error := Void
 				create current_procedure_result.make (verifying_regexp.captured_substring (1), last_result)
 
 			elseif verified_regexp.matches (a_line) then
-					-- time in seconds: verified_regexp.captured_substring (1).to_real
-					-- result (inconclusive/error/verified): verified_regexp.captured_substring (2)
-				check current_procedure_error = Void end
-				check current_procedure_result /= Void end
-				if verified_regexp.captured_substring (3) ~ "verified" then
-					current_procedure_result.set_successful
-				elseif verified_regexp.captured_substring (3) ~ "inconclusive" then
-					current_procedure_result.set_inconclusive
-				else
-					check verified_regexp.captured_substring (3).starts_with ("error") end
-					current_procedure_result.set_error
-				end
-				if attached verified_regexp.captured_substring (1) as t then
-					if t.has (',') then
+				if attached current_procedure_result as l_procedure and then not l_procedure.is_error then
+					l_outcome := verified_regexp.captured_substring (3)
+					if l_outcome ~ "verified" then
+						l_procedure.set_successful
+					elseif l_outcome.starts_with ("error") then
+						l_procedure.set_error
+					else
+						l_procedure.set_inconclusive
+					end
+					if attached verified_regexp.captured_substring (1) as t then
 						t.replace_substring_all (",", ".")
+						if t.is_real_32 then
+							l_procedure.set_time (t.to_real_32)
+						end
 					end
-					if t.is_real_32 then
-						current_procedure_result.set_time (t.to_real_32)
+					last_result.procedure_results.extend (l_procedure)
+					if not l_procedure.is_error then
+						current_procedure_result := Void
 					end
-				end
-
-				last_result.procedure_results.extend (current_procedure_result)
-				if not current_procedure_result.is_error then
-					current_procedure_result := Void
+				else
+					last_result.boogie_errors.extend ("Boogie reported an outcome without a matching procedure: " + a_line)
 				end
 
 			elseif boogie_error_regexp.matches (a_line) then
@@ -123,50 +122,50 @@ feature {NONE} -- Implementation
 					-- column: boogie_error_regexp.captured_substring (3).to_integer
 					-- error message: boogie_error_regexp.captured_substring (4)
 
-				check current_procedure_error = Void end
-				check attached current_procedure_result implies current_procedure_result.is_error end
-				l_line := boogie_error_regexp.captured_substring (2).to_integer
-				create current_procedure_error.make (boogie_error_regexp.captured_substring (4))
-				current_procedure_error.set_line (l_line, input_lines.i_th (l_line))
-				if attached current_procedure_result then
-					current_model_index := current_model_index + 1
-					if attached models and current_model_index <= models.count then -- counterexample of current error
-						current_procedure_error.set_counterexample (create {E2B_BOOGIE_COUNTEREXAMPLE}.make (models [current_model_index]))
-					end
-
-					current_procedure_result.errors.extend (current_procedure_error)
-				end
-				last_result.boogie_errors.extend (current_procedure_error.error_message)
-				if not current_procedure_error.has_related_location then
-					current_procedure_error := Void
-				end
+				record_error (boogie_error_regexp.captured_substring (2).to_integer,
+					boogie_error_regexp.captured_substring (4), a_line)
 
 			elseif error_regexp.matches (a_line) then
-					-- file: error_regexp.captured_substring (1)
-					-- line: error_regexp.captured_substring (2).to_integer
-					-- column: error_regexp.captured_substring (3).to_integer
-					-- error code: error_regexp.captured_substring (4)
-					-- error message: error_regexp.captured_substring (5)
-				check current_procedure_error = Void end
-				check current_procedure_result /= Void end
-				l_line := error_regexp.captured_substring (2).to_integer
-				create current_procedure_error.make (error_regexp.captured_substring (5))
-				current_procedure_error.set_line (l_line, input_lines.i_th (l_line))
-				current_procedure_result.errors.extend (current_procedure_error)
-				if not current_procedure_error.has_related_location then
-					current_procedure_error := Void
-				end
+				record_error (error_regexp.captured_substring (2).to_integer,
+					error_regexp.captured_substring (5), a_line)
 
 			elseif related_regexp.matches (a_line) then
 					-- file: related_regexp.captured_substring (1)
 					-- line: related_regexp.captured_substring (2).to_integer
 					-- column: related_regexp.captured_substring (3).to_integer
 					-- message: related_regexp.captured_substring (4)
-				check current_procedure_error /= Void end
-				check current_procedure_result /= Void end
 				l_line := related_regexp.captured_substring (2).to_integer
-				current_procedure_error.set_related_line (l_line, input_lines.i_th (l_line))
+				if attached current_procedure_error as l_error and then
+					attached input_lines as l_lines and then l_lines.valid_index (l_line)
+				then
+					l_error.set_related_line (l_line, l_lines [l_line])
+				end
 				current_procedure_error := Void
+			end
+		end
+
+	record_error (a_line: INTEGER; a_message, a_diagnostic: STRING)
+			-- Record a procedure diagnostic if its source is available.
+		local
+			l_error: E2B_BOOGIE_PROCEDURE_ERROR
+		do
+			if attached current_procedure_result as l_procedure and then l_procedure.is_error and then
+				attached input_lines as l_lines and then l_lines.valid_index (a_line)
+			then
+				create l_error.make (a_message)
+				l_error.set_line (a_line, l_lines [a_line])
+				current_model_index := current_model_index + 1
+				if attached models as l_models and then l_models.valid_index (current_model_index) then
+					l_error.set_counterexample (create {E2B_BOOGIE_COUNTEREXAMPLE}.make (l_models [current_model_index]))
+				end
+				l_procedure.errors.extend (l_error)
+				if l_error.has_related_location then
+					current_procedure_error := l_error
+				else
+					current_procedure_error := Void
+				end
+			else
+				last_result.boogie_errors.extend (a_diagnostic)
 			end
 		end
 
@@ -177,47 +176,58 @@ feature {NONE} -- Implementation
 		do
 			create l_file.make_with_path (a_filename)
 			create {ARRAYED_LIST [STRING]} input_lines.make (10_000)
-			from
-				l_file.open_read
-			until
-				l_file.end_of_file
-			loop
-				l_file.read_line
-				input_lines.extend (l_file.last_string.twin)
-			end
-			l_file.close
-		end
-
-	postprocess_times
-			-- Change verification times from cumulative to differences.
-		local
-			l_sorted_procs: ARRAYED_LIST [E2B_BOOGIE_PROCEDURE_RESULT]
-			j: INTEGER
-		do
-				-- Sort procedures results in descending order by verification times:
-			create l_sorted_procs.make (last_result.procedure_results.count)
-			across last_result.procedure_results as i loop
+			if l_file.exists and then l_file.is_readable then
 				from
-					j := 1
+					l_file.open_read
 				until
-					j > l_sorted_procs.count or else l_sorted_procs [j].time < i.time
+					l_file.end_of_file
 				loop
-					j := j + 1
+					l_file.read_line
+					input_lines.extend (l_file.last_string.twin)
 				end
-				l_sorted_procs.go_i_th (j)
-				l_sorted_procs.put_left (i)
-			end
-				-- For each result in the list but last, subtract the time of the next procedure
-			from
-				j := 1
-			until
-				j >= l_sorted_procs.count
-			loop
-				l_sorted_procs [j].set_time (l_sorted_procs [j].time - l_sorted_procs [j + 1].time)
-
-				j := j + 1
+				l_file.close
 			end
 		end
+
+	check_completion (a_output: STRING_32)
+			-- Detect missing or incomplete trace records.
+		local
+			l_verified, l_failed, l_inconclusive: INTEGER
+		do
+			across last_result.procedure_results as r loop
+				if r.is_successful then
+					l_verified := l_verified + 1
+				elseif r.is_inconclusive then
+					l_inconclusive := l_inconclusive + 1
+				else
+					l_failed := l_failed + r.errors.count
+				end
+			end
+			if last_result.boogie_errors.is_empty then
+				if not last_result.has_completion_summary then
+					last_result.boogie_errors.extend
+						({UTF_CONVERTER}.string_32_to_utf_8_string_8 ({STRING_32} "Boogie did not report completion.%N" + a_output))
+				elseif l_verified /= last_result.verified_count or else
+					l_failed /= last_result.error_count or else
+					(attached current_procedure_result as p and then not p.is_error) or else
+					l_inconclusive /= last_result.inconclusive_count
+				then
+					last_result.boogie_errors.extend ("Boogie trace does not match its completion summary.")
+				end
+			end
+		end
+
+	summary_count (a_index: INTEGER): INTEGER
+			-- Value of optional summary counter `a_index', or zero.
+		do
+			if a_index < finished_regexp.match_count and then
+				attached finished_regexp.captured_substring (a_index) as t and then t.is_integer
+			then
+				Result := t.to_integer
+			end
+		end
+
+feature {E2B_VERIFY_TO_OPTIMIZE_INTEGER_ITERATION_TASK} -- Models
 
 	split_models (model_file_content: STRING_32): ARRAY [IMMUTABLE_STRING_32]
 			-- Split the content of the input .model file into a list of models
@@ -228,24 +238,26 @@ feature {NONE} -- Implementation
 			model: STRING_32
 			end_model: STRING_32
 		do
-			end_model := "END_MODEL"
-			create models.make_empty
+			end_model := "*** END_MODEL"
+			create Result.make_empty
 			from
-				i := 1; model := ""
+				i := 1
+				create model.make_empty
 			until
-				i = model_file_content.count
+				i > model_file_content.count
 			loop
 				end_of_model := model_file_content.substring_index (end_model, i)
 				if end_of_model /= 0 then
-					end_of_model := end_of_model + end_model.count
+					end_of_model := end_of_model + end_model.count - 1
 					model.copy (model_file_content.substring (i, end_of_model))
-					models.force (model, models.count + 1)
+					model.adjust
+					model.append_character ('%N')
+					Result.force (model, Result.count + 1)
 					i := end_of_model + 1
 				else
-					i := model_file_content.count
+					i := model_file_content.count + 1
 				end
 			end
-			Result := models
 		end
 
 feature {NONE} -- Regular expressions
@@ -268,7 +280,7 @@ feature {NONE} -- Regular expressions
 			-- Regular expression for finished line.
 		once
 			create Result.make
-			Result.compile ("^Boogie program verifier finished with ([0-9]*) verified, ([0-9]*) errors?(, ([0-9]*) inconclusives?)?$")
+			Result.compile ("^Boogie program verifier finished with ([0-9]+) verified, ([0-9]+) errors?(?:, ([0-9]+) inconclusives?)?(?:, ([0-9]+) time outs?)?(?:, ([0-9]+) out of memory)?(?:, ([0-9]+) out of resource)?$")
 		end
 
 	verifying_regexp: RX_PCRE_REGULAR_EXPRESSION
@@ -282,7 +294,7 @@ feature {NONE} -- Regular expressions
 			-- Regular expression for verified information line.
 		once
 			create Result.make
-			Result.compile ("^\s*\[([0-9.,]*) s, (solver resource count: [0-9]+, )?[0-9]+ proof obligations?\]\s*(\w+)\s*$")
+			Result.compile ("^\s*\[([0-9.,]*) s, (solver resource count: [0-9]+, )?[0-9]+ proof obligations?\]\s*(verified|errors?|inconclusive|timed out|out of memory|out of resource)\s*$")
 		end
 
 	boogie_error_regexp: RX_PCRE_REGULAR_EXPRESSION

@@ -522,18 +522,16 @@ feature {ES_AUTOPROOF_TOOL_PANEL} -- Implementation
 		do
 			last_execution := agent execute_generate_test_item
 
-			window_manager.display_message ("Test generation started")
-
-			proof2test.generate_tests (options.init_states_of_counterexamples)
-			-- generate a test for a single counterexample each time
-			options.init_states_of_counterexamples.wipe_out
-
-			-- TODO: generate tests for single ce
-
-			eiffel_project.discover_melt
-			window_manager.display_message ("Test generation finished. See the generated test cases at " + proof2test.test_file_name)
-
-				-- enable_tool_button
+			if attached error as e and then attached e.trace as l_trace and then
+				attached e.context_class as c and then attached e.context_feature as f
+			then
+				window_manager.display_message ("Test generation started")
+				proof2test.generate_test_for_ce (l_trace.initial_state, c, f)
+				eiffel_project.discover_melt
+				window_manager.display_message ("Test generation finished. See the generated test cases at " + proof2test.test_file_name)
+			else
+				window_manager.display_message ("No counterexample is available for test generation.")
+			end
 		end
 
 	execute_generate_fix_item

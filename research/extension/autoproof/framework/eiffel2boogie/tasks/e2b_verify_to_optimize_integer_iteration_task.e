@@ -1,4 +1,4 @@
-note
+﻿note
 	description: "Task to optimize the value of an integer variable."
 
 class
@@ -223,44 +223,49 @@ feature {NONE} -- Implementation
 		do
 			model_file_content := ""; value := ""
 				-- read the model of the target procedure
-			create model_file.make_open_read (model_file_name)
-			model_file.read_stream (1000000)
-			model_file_content.copy (model_file.last_string)
+			create model_file.make_with_name (model_file_name)
+			if model_file.exists and then model_file.count > 0 then
+				model_file.open_read
+				model_file.read_stream (model_file.count)
+				model_file_content.copy (model_file.last_string)
+				model_file.close
+				models := (create {E2B_BOOGIE_OUTPUT_PARSER}.make).split_models (model_file_content)
 
-			models := split_models (model_file_content)
+				across models as m loop
+					create ce.make (m)
+					initial_state := (create {E2B_CE_TRACE_OF_ROUTINE}.make (ce)).initial_state
 
-			across models as m loop
-				create ce.make (m)
-				initial_state := (create {E2B_CE_TRACE_OF_ROUTINE}.make (ce)).initial_state
-
-				if is_container_size (a_var) and then attached {E2B_CE_VALUE_SEQ} initial_state.values [a_var.split ('.').first] as seq then
-					if seq.length >= 0 then
-						value := seq.length.out
+					if is_container_size (a_var) and then attached {E2B_CE_VALUE_SEQ} initial_state.values [a_var.split ('.').first] as seq then
+						if seq.length >= 0 then
+							value := seq.length.out
+						end
+					elseif is_container_item (a_var) and then attached {E2B_CE_VALUE_SEQ} initial_state.values [a_var.split ('.').first] as seq then
+						if seq.items.has (a_var.split ('.').last) then
+							check seq.items [a_var.split ('.').last].is_string_8 then end
+							value := seq.items [a_var.split ('.').last].to_string_8
+						end
+					else
+						check initial_state.locals [a_var].is_string_8 then end
+						value.copy (initial_state.locals [a_var].to_string_8)
 					end
-				elseif is_container_item (a_var) and then attached {E2B_CE_VALUE_SEQ} initial_state.values [a_var.split ('.').first] as seq then
-					if seq.items.has (a_var.split ('.').last) then
-						check seq.items [a_var.split ('.').last].is_string_8 then end
-						value := seq.items [a_var.split ('.').last].to_string_8
+
+					if value.has ('-') then -- negative value
+						l_value := value.split ('(').last.split (')').first.to_integer.abs
+					else
+						l_value := value.to_integer
 					end
-				else
-					check initial_state.locals [a_var].is_string_8 then end
-					value.copy (initial_state.locals [a_var].to_string_8)
+					max := if l_value > max then l_value else max end
 				end
 
-				if value.has ('-') then -- negative value
-					l_value := value.split ('(').last.split (')').first.to_integer.abs
-				else
-					l_value := value.to_integer
+				if is_same_result then
+					options.set_last_sat_value (max)
 				end
-				max := if l_value > max then l_value else max end
-			end
 
-			if is_same_result then
-				options.set_last_sat_value (max)
+				Result := max
+			else
+					-- A successful optimization attempt may produce no model.
+				Result := options.last_sat_value
 			end
-
-			Result := max
-				--TODO:  if the counterexample model does not exist, then assign a randomly large value, a default value would be 100
 		end
 
 	get_sum_from_counterexample (a_feature: E2B_FEATURE_I): INTEGER
@@ -272,34 +277,6 @@ feature {NONE} -- Implementation
 				l_sum := l_sum + get_value_from_counterexample (v).to_integer.abs
 			end
 			Result := if l_sum < 0 then {INTEGER}.max_value else l_sum end
-		end
-
-	split_models (model_file_content: STRING_32): ARRAY [IMMUTABLE_STRING_32]
-			-- Split the content of the input .model file into a list of models
-		require
-			model_not_empty: not model_file_content.is_empty
-		local
-			i, end_of_model: INTEGER
-			model: STRING_32
-			models: ARRAY [IMMUTABLE_STRING_32]
-		do
-			create models.make_empty
-			from
-				i := 1; model := ""
-			until
-				i = model_file_content.count
-			loop
-				end_of_model := model_file_content.substring_index ("END_MODEL", i)
-				if end_of_model /= 0 then
-					model.copy (model_file_content.substring (i, end_of_model))
-					models.force (model, models.count + 1)
-					i := end_of_model + 1
-				else
-					i := model_file_content.count
-				end
-			end
-
-			Result := models
 		end
 
 	safe_file_name (a_file_name: STRING): STRING

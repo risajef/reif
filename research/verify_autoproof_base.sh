@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+set -euo pipefail
+shopt -s globstar nullglob
+
+ap_exe=${1:?Path to the AutoProof compiler}
+base_dir=${2:?Path to AutoProof base}
+summary=${3:?Path to job summary}
+config="$base_dir/base-scoop-safe.ecf"
+project="$PWD/base-verification"
+logs="$project/logs"
+proofs="$project/EIFGENs/base-safe-scoop/Proofs"
+mkdir -p "$logs"
+
+legacy_names=(
+  v_array.e
+  v_array2.e
+  v_doubly_linkable.e
+  v_container.e
+  v_linked_queue_iterator.e
+  v_linked_stack_iterator.e
+  v_arrayed_list_iterator.e
+  v_doubly_linked_list_iterator.e
+  v_linked_list_iterator.e
+  v_hash_table_iterator.e
+  v_iterator.e
+  v_arrayed_list.e
+  v_doubly_linked_list.e
+  v_linked_list.e
+  v_list.e
+  v_hash_table.e
+  v_hash_lock.e
+  v_lock.e
+  v_lock_string.e
+  v_locker_string.e
+  any.e
+  arguments.e
+  arguments_32.e
+  array.e
+  fibonacci.e
+  primes.e
+  simple_array.e
+  simple_list.e
+  std_files.e
+  v_special.e
+  v_string.e
+  mml_map.e
+  mml_pair.e
+  mml_relation.e
+  mml_sequence.e
+)
+
+"$ap_exe" -batch -config "$config" -project_path "$project" > "$logs/compile.log" 2>&1 || {
+    cat "$logs/compile.log"
+    exit 1
+}
+grep -Fq 'System Recompiled.' "$logs/compile.log" || {
+    cat "$logs/compile.log"
+    exit 1
+}
+
+total=0 verified=0 legacy_failures=0 failures=0
+{
+    echo '# Verify AP base'
+    echo
+    echo '| Class | Outcome | Time (s) |'
+    echo '| --- | --- | --- |'
+} >> "$summary"
+
+for class_file in "$base_dir"/**/*.e; do
+    ((total += 1))
+    class_name=${class_file##*/}
+    log_name=${class_file#"$base_dir/"}
+    log="$logs/${log_name%.e}.log"
+    mkdir -p "$(dirname "$log")"
+    rm -f -- "$proofs"/*
+    started=$SECONDS
+    status=0
+    timeout --kill-after=5s 120s "$ap_exe" -config "$config" -project_path "$project" \
+        -autoproof "$class_file" > "$log" 2>&1 || status=$?
+    is_legacy=false
+    for name in "${legacy_names[@]}"; do
+        if [[ $name == "$class_name" ]]; then
+            is_legacy=true
+            break
+        fi
+    done
+    if (( status == 124 || status == 137 )); then
+        outcome='Timed out'
+        ((failures += 1))
+    elif (( status != 0 )) || grep -qE '^(AutoProof error\.|Inconclusive result)' "$log"; then
+        outcome='Execution error'
+        ((failures += 1))
+    elif grep -qE '^Verification failed' "$log"; then
+        if "$is_legacy"; then
+            outcome='Known proof failure'
+            ((legacy_failures += 1))
+        else
+            outcome='Proof failed'
+            ((failures += 1))
+        fi
+    elif grep -qE '^Successfully verified' "$log"; then
+        if "$is_legacy"; then
+            outcome='Newly verified legacy class'
+            ((failures += 1))
+        else
+            outcome='Verified'
+            ((verified += 1))
+        fi
+    else
+        outcome='Missing verification result'
+        ((failures += 1))
+    fi
+    if [[ -r "$proofs/output0.txt" ]]; then
+        cp -- "$proofs/output0.txt" "${log%.log}.boogie.log"
+    fi
+    printf '| %s | %s | %s |\n' "$class_name" "$outcome" "$((SECONDS - started))" >> "$summary"
+    printf '%s: %s\n' "$class_name" "$outcome"
+done
+
+printf '\nTotal: %s. Verified: %s. Known failures: %s. Unexpected outcomes: %s.\n' \
+    "$total" "$verified" "$legacy_failures" "$failures" | tee -a "$summary"
+(( total > 0 && failures == 0 ))

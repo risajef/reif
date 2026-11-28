@@ -32,7 +32,21 @@ feature -- Access
 	input_text: LIST [STRING]
 			-- Input text to Boogie.
 
+	has_completion_summary: BOOLEAN
+			-- Did Boogie print its final summary?
+
+	verified_count, error_count, inconclusive_count: INTEGER
+			-- Counts from the final summary, including resource limits in inconclusive results.
+
 feature -- Element change
+
+	set_completion_counts (a_verified, a_errors, a_inconclusive: INTEGER)
+		do
+			has_completion_summary := True
+			verified_count := a_verified
+			error_count := a_errors
+			inconclusive_count := a_inconclusive
+		end
 
 	set_boogie_version (a_value: STRING)
 			-- Set `boogie_version' to `a_value'.

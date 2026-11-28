@@ -600,6 +600,7 @@ feature -- Translation: Implementation
 			l_expr_translator: E2B_BODY_EXPRESSION_TRANSLATOR
 			l_builtin_collector: E2B_BUILTIN_CALLS_COLLECTOR
 			l_loc: IV_ENTITY
+			l_validation: IV_ASSERT
 		do
 			set_context (a_feature, a_type)
 			set_inlining_options_for_feature (a_feature)
@@ -636,6 +637,13 @@ feature -- Translation: Implementation
 
 				-- Add initial tracing information
 			l_implementation.body.add_statement (factory.trace (l_proc_name))
+			if options.fix_validation_bodies.has (a_feature.body_index) then
+				create l_validation.make (factory.bool_value (False))
+				l_validation.node_info.set_type ("check")
+				l_validation.node_info.set_tag (options.fix_validation_tag)
+				l_validation.node_info.set_line (a_feature.body.start_location.line)
+				l_implementation.body.add_statement (l_validation)
+			end
 
 			create l_ownership_handler
 			create l_expr_translator.make

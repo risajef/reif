@@ -62,9 +62,10 @@ axiom (forall<T> s: Seq T, n: int, x: T ::
       0 <= n && n + 1 <= i && i <= Seq#Length(s) && Seq#Item(s, i) == x));
 axiom (forall<T> s: Seq T, n: int, x: T ::
   { Seq#Has(Seq#RemovedAt(s, n), x) }
-  Seq#Has(Seq#RemovedAt(s, n), x) <==>
-    (exists i: int :: { Seq#Item(s, i) }
-      1 <= n && n <= Seq#Length(s) && n != i && Seq#Item(s, i) == x));
+  1 <= n && n <= Seq#Length(s) ==>
+    (Seq#Has(Seq#RemovedAt(s, n), x) <==>
+      (exists i: int :: { Seq#Item(s, i) }
+        1 <= i && i <= Seq#Length(s) && n != i && Seq#Item(s, i) == x)));
       
 // Is a sequence empty?
 function {: inline } Seq#IsEmpty<T>(a: Seq T): bool
@@ -202,10 +203,11 @@ function Seq#Interval<T>(q: Seq T, lower: int, upper: int): Seq T
 // { Seq#Concat(Seq#Take(q, i - 1), Seq#Drop(q, i)) } 
 function Seq#RemovedAt<T>(q: Seq T, i: int): Seq T;
 axiom (forall<T> q: Seq T, i: int :: { Seq#Length(Seq#RemovedAt(q, i)) }
-	Seq#Length(Seq#RemovedAt(q, i)) == Seq#Length(q) - 1);
+	1 <= i && i <= Seq#Length(q) ==> Seq#Length(Seq#RemovedAt(q, i)) == Seq#Length(q) - 1);
 axiom (forall<T> q: Seq T, i: int, j: int :: { Seq#Item(Seq#RemovedAt(q, i), j) }
-	(j < i ==> Seq#Item(Seq#RemovedAt(q, i), j) == Seq#Item(q, j)) &&
-	(i <= j ==> Seq#Item(Seq#RemovedAt(q, i), j) == Seq#Item(q, j + 1)));
+	1 <= i && i <= Seq#Length(q) && 1 <= j && j < Seq#Length(q) ==>
+		((j < i ==> Seq#Item(Seq#RemovedAt(q, i), j) == Seq#Item(q, j)) &&
+		 (i <= j ==> Seq#Item(Seq#RemovedAt(q, i), j) == Seq#Item(q, j + 1))));
 
 // Sequence extended with x at the end
 function Seq#Extended<T>(s: Seq T, val: T): Seq T;

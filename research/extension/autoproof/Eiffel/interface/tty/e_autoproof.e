@@ -331,6 +331,10 @@ feature {NONE} -- Output
 				time_string := ""
 			end
 			output_window.add ("Verification failed" + time_string + ".%N")
+			if attached {E2B_INCONCLUSIVE_RESULT} a_failure then
+				a_failure.single_line_message (output_window)
+				output_window.add_new_line
+			end
 			across a_failure.errors as i loop
 				if @ i.cursor_index = 1 then
 					output_window.add_new_line

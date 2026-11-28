@@ -51,14 +51,12 @@ feature -- Basic operations
 				-- Add AutoProof errors
 			last_result.verification_results.append (local_autoproof_errors)
 
-				-- Add Boogie errors (if there were no validity errors)
-			if across local_autoproof_errors as i all i.is_warning end then
-				across a_boogie_result.boogie_errors as i loop
-					create l_ap_error
-					l_ap_error.set_type ("Boogie")
-					l_ap_error.set_message ({UTF_CONVERTER}.utf_8_string_8_to_string_32 (i))
-						-- last_result.verification_results.extend (l_ap_error)
-				end
+				-- Preserve solver errors even when some Eiffel features could not be translated.
+			across a_boogie_result.boogie_errors as i loop
+				create l_ap_error
+				l_ap_error.set_type ("Boogie")
+				l_ap_error.set_message ({UTF_CONVERTER}.utf_8_string_8_to_string_32 (i))
+				last_result.verification_results.extend (l_ap_error)
 			end
 				-- Call result handler for each Boogie procedure
 			across a_boogie_result.procedure_results as i loop
@@ -75,36 +73,30 @@ feature -- Basic operations
 			l_sig: STRING
 		do
 			create l_error.make (a_failure)
-			l_sig := ""
-			-- Get input values in counterexample
-			create l_trace.make (a_error.counterexample)
-			l_init_state := l_trace.initial_state
-			if helper.options.is_generate_fix_enabled then
-				l_sig := a_failure.context_class.name + "." + a_failure.context_feature.feature_name_32.to_string_8 + "." + line_for_error (a_error).out
-				if not helper.options.ce_traces.has (l_sig) then
-					helper.options.ce_traces.extend (<<l_trace>>, l_sig)
-				else
-					helper.options.ce_traces [l_sig].extend (l_trace)
-				end
-			end
-
-			helper.options.init_states_of_counterexamples.extend ([l_init_state, a_failure.context_class, a_failure.context_feature])
-
 			a_failure.errors.extend (l_error)
 			l_error.set_boogie_error (a_error)
-
-			l_error.set_message (message_for_error (a_error, l_init_state))
-			l_error.set_trace (l_trace)
-
-		    helper.options.set_current_init_state (l_init_state)
-
-			helper.options.set_new_ce_message (l_error.counterexample_message_string)
-
-            if helper.options.is_generate_fix_enabled then
-            	 helper.options.ce_states.extend (l_init_state)
-            end
-
 			l_error.set_line_number (line_for_error (a_error))
+			l_error.set_message (message_for_error (a_error))
+
+			if attached a_error.counterexample as l_model then
+				create l_trace.make (l_model)
+				if not l_trace.states.is_empty then
+					l_init_state := l_trace.initial_state
+					l_error.set_trace (l_trace)
+					helper.options.init_states_of_counterexamples.extend ([l_init_state, a_failure.context_class, a_failure.context_feature])
+					helper.options.set_current_init_state (l_init_state)
+					helper.options.set_new_ce_message (l_error.counterexample_message_string)
+					if helper.options.is_generate_fix_enabled then
+						l_sig := a_failure.context_class.name + "." + a_failure.context_feature.feature_name_32.to_string_8 + "." + line_for_error (a_error).out
+						if not helper.options.ce_traces.has (l_sig) then
+							helper.options.ce_traces.extend (<<l_trace>>, l_sig)
+						else
+							helper.options.ce_traces [l_sig].extend (l_trace)
+						end
+						helper.options.ce_states.extend (l_init_state)
+					end
+				end
+			end
 		end
 
 	has_validity_error (a_feature: E2B_FEATURE_I; a_class: E2B_CLASS_C): BOOLEAN
@@ -202,7 +194,7 @@ feature {NONE} -- Implementation
 			end
 		end
 
-	message_for_error (a_error: E2B_BOOGIE_PROCEDURE_ERROR; a_init_state: E2B_CE_STATE_OF_ROUTINE): STRING_32
+	message_for_error (a_error: E2B_BOOGIE_PROCEDURE_ERROR): STRING_32
 			-- Select message for `a_error'.
 		local
 			l_type, l_tag: STRING
@@ -347,7 +339,7 @@ feature {NONE} -- Implementation
 				if l_has_tag then
 					Result := {STRING_32} "$type error with tag $tag."
 				else
-					Result := {STRING_32} "$type error."
+					Result := {UTF_CONVERTER}.utf_8_string_8_to_string_32 (a_error.error_message)
 				end
 			end
 			if a_error.is_postcondition_violation then

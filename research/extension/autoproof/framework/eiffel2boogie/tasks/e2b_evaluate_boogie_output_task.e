@@ -38,10 +38,8 @@ feature {ROTA_S, ROTA_TASK_I} -- Basic operations
 	step
 			-- <Precursor>
 		do
-			if attached verifier.last_output then
-				verifier.parse_verification_output
-				result_generator.process_boogie_result (verifier.last_result)
-			end
+			verifier.parse_verification_output
+			result_generator.process_boogie_result (verifier.last_result)
 			verifier.helper.options.set_last_result (result_generator.last_result)
 			has_next_step := False
 		end

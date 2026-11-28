@@ -869,6 +869,7 @@ feature {NONE} -- Basic operations
 			l_index: INTEGER
 			l_row: EV_GRID_ROW
 			l_lab: EV_GRID_PIXMAPS_ON_RIGHT_LABEL_ITEM
+			l_command: ES_PROOF2TEST_COMMAND
 		do
 			ce_index := ce_index + 1
 			l_index := a_parent.subrow_count + 1
@@ -880,22 +881,21 @@ feature {NONE} -- Basic operations
 			l_row.set_item (feature_column, create {EV_GRID_LABEL_ITEM})
 
 			create l_lab
-			if attached options.new_ce_message then
-				l_lab.set_text ("Counterexample: " + options.new_ce_message)
-			else
-				l_lab.set_text ("Counterexample: " + a_error.counterexample_message_string)
-			end
+			l_lab.set_text ("Counterexample: " + a_error.counterexample_message_string)
 
 			l_lab.set_pixmaps_on_right_count (1)
 			l_lab.put_pixmap_on_right (stock_pixmaps.preference_list_icon, 1)
 
 			l_row.set_height (l_lab.text_height)
 			l_row.set_item (info_column, l_lab)
-			create pt_command.make_from_error (a_error, a_failure, l_row)
-				-- TODO: in the cases of multiple failure, always generate test for the last ce, as pt_command is a `global' variable
-			l_lab.pointer_button_press_actions.extend (agent (i_x, i_y, i_but: INTEGER; i_x_tilt, i_y_tilt, i_pressure: DOUBLE; i_screen_x, i_screen_y: INTEGER) do pt_command.on_counterexample_select_action end)
+			create l_command.make_from_error (a_error, a_failure, l_row)
+			l_lab.pointer_button_press_actions.extend (
+				agent (a_command: ES_PROOF2TEST_COMMAND; i_x, i_y, i_but: INTEGER;
+					i_x_tilt, i_y_tilt, i_pressure: DOUBLE; i_screen_x, i_screen_y: INTEGER)
+					do
+						a_command.on_counterexample_select_action
+					end (l_command, ?, ?, ?, ?, ?, ?, ?, ?))
 
-			l_row.set_item (info_column, l_lab)
 			l_row.set_background_color (partial_color)
 		end
 
@@ -931,7 +931,6 @@ feature {NONE} -- Basic operations
 			end
 		end
 
-	pt_command: ES_PROOF2TEST_COMMAND
 			-- An instance of Proof2Test command
 
 	ce_index: INTEGER
