@@ -1304,15 +1304,39 @@ feature -- Translation: agents
 			end
 			boogie_universe.add_declaration (l_function)
 
-				-- Axioms per redefinition.
+				-- The caller's predicate keeps its original procedure and signature.
 			generate_postcondition_axiom (current_feature, current_type, current_type)
-				-- TODO: generate postcondition axiom for all known subtypes with redefined contracts
-			if not current_feature.written_class.name_in_upper.is_equal ("ANY") then
-				across current_feature.written_class.direct_descendants as d loop
-					generate_postcondition_axiom (d.feature_named (current_feature.feature_name), current_type, d.actual_type)
+			if current_type.base_class.class_id /= system.any_id then
+				across current_type.base_class.direct_descendants as d loop
+					if attached d.feature_of_rout_id_set (current_feature.rout_id_set) as l_override and then
+						attached d.actual_type as l_type and then not l_type.has_formal_generic and then
+						l_type.type_a.conform_to (d.c_class, current_type.type_a) and then
+						has_compatible_postcondition_signature (l_override, l_type)
+					then
+						generate_postcondition_axiom (l_override, current_type, l_type)
+					end
 				end
 			end
---			current_feature.written_class.direct_descendants.item.feature_of_rout_id_set (current_feature.rout_id_set)
+		end
+
+	has_compatible_postcondition_signature (a_feature: E2B_FEATURE_I; a_type: E2B_CL_TYPE_A): BOOLEAN
+			-- Can the specialized contract safely consume the original predicate's arguments?
+		local
+			l_original, l_override: like arguments_of
+		do
+			l_original := arguments_of_current_feature
+			l_override := arguments_of (a_feature, a_type)
+			Result := l_original.count = l_override.count and then
+				current_feature.has_return_value = a_feature.has_return_value and then
+				(across l_original as a all
+					a.type.same_as (l_override [@ a.target_index].type) and then
+					a.boogie_type ~ l_override [@ a.target_index].boogie_type
+				end)
+			if Result and then a_feature.has_return_value then
+				Result := types.for_class_type (current_type.base_class.class_type_in_context (
+					current_feature.type, current_feature, current_type)) ~
+					types.for_class_type (a_type.base_class.class_type_in_context (a_feature.type, a_feature, a_type))
+			end
 		end
 
 	generate_postcondition_axiom (a_feature: E2B_FEATURE_I; a_context_type: E2B_CL_TYPE_A; a_postcondition_type: E2B_CL_TYPE_A)
@@ -1327,12 +1351,12 @@ feature -- Translation: agents
 			l_fcall, l_typeof: IV_FUNCTION_CALL
 			l_type_value: IV_VALUE
 			l_binop2, l_binop3: IV_BINARY_OPERATION
-			l_conformance: IV_FUNCTION_CALL
+			l_conformance: IV_EXPRESSION
 			l_post: IV_EXPRESSION
 		do
 			translation_pool.add_type (a_postcondition_type)
 			create l_mapping.make
-			create l_fcall.make (name_translator.postcondition_predicate_name (a_feature, a_context_type), types.bool)
+			create l_fcall.make (name_translator.postcondition_predicate_name (current_feature, a_context_type), types.bool)
 			l_heap := factory.heap_entity ("heap")
 			l_fcall.add_argument (l_heap)
 			l_mapping.set_heap (l_heap)
@@ -1343,14 +1367,14 @@ feature -- Translation: agents
 			l_fcall.add_argument (l_current)
 			l_mapping.set_current (l_current)
 			create l_args.make
-			across arguments_of (a_feature, a_context_type) as i loop
+			across arguments_of (current_feature, a_context_type) as i loop
 				create l_arg.make (i.name, i.boogie_type)
 				l_fcall.add_argument (l_arg)
 				l_mapping.set_argument (@ i.target_index, l_arg)
 				l_args.extend (l_arg)
 			end
 			if a_feature.has_return_value then
-				create l_result.make ("result", types.for_class_type (a_feature.written_class.class_type_in_context (a_feature.type, a_feature, a_context_type)))
+				create l_result.make ("result", types.for_class_type (current_feature.written_class.class_type_in_context (current_feature.type, current_feature, a_context_type)))
 				l_fcall.add_argument (l_result)
 				l_mapping.set_result (l_result)
 			end
@@ -1359,7 +1383,11 @@ feature -- Translation: agents
 			create l_typeof.make ("type_of", types.type)
 			l_typeof.add_argument (l_current)
 			create l_type_value.make (name_translator.boogie_name_for_type (a_postcondition_type), types.type)
-			l_conformance := factory.sub_type (l_typeof, l_type_value)
+			if a_context_type.same_as (a_postcondition_type) then
+				l_conformance := factory.sub_type (l_typeof, l_type_value)
+			else
+				l_conformance := factory.equal (l_typeof, l_type_value)
+			end
 
 			l_post := l_contracts.post
 			across ownership_default (False, l_mapping) as defs loop
