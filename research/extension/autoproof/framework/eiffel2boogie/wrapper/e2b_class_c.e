@@ -1,4 +1,4 @@
-note
+﻿note
 	description: "Wrapper for CLASS_C to add convinience features."
 	author: "Reto Weber"
 	date: "$Date$"
@@ -181,6 +181,19 @@ feature -- Wrapper (see originals for documentation)
 			end
 		ensure
 			same_size: c_class.parents.count = Result.count
+		end
+
+	conforming_parents: ARRAYED_LIST [E2B_CL_TYPE_A]
+			-- Direct parents that participate in dynamic type conformance.
+		do
+			if attached c_class.conforming_parents as l_parents then
+				create Result.make (l_parents.count)
+				across l_parents as l_parent loop
+					Result.extend (create {E2B_CL_TYPE_A}.make (l_parent))
+				end
+			else
+				create Result.make (0)
+			end
 		end
 
 	feature_of_feature_id (a_feature_id: INTEGER): E2B_FEATURE_I

@@ -228,7 +228,7 @@ feature {NONE} -- Implementation
 	generate_inheritance_relations
 			-- Emit each direct parent edge and define conformance recursively through those parents.
 		local
-			l_parents: FIXED_LIST [E2B_CL_TYPE_A]
+			l_parents: like {E2B_CLASS_C}.conforming_parents
 			l_parent: E2B_CL_TYPE_A
 			l_type_value: IV_VALUE
 			l_parent_value: IV_VALUE
@@ -239,7 +239,7 @@ feature {NONE} -- Implementation
 			create l_type_value.make (name_translator.boogie_name_for_type (type), types.type)
 			create l_t.make ("t", types.type)
 			l_rhs := factory.equal (l_t, l_type_value)
-			l_parents := type.base_class.parents
+			l_parents := type.base_class.conforming_parents
 			from
 				l_parents.start
 			until
