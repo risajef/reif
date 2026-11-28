@@ -932,15 +932,21 @@ feature {NONE} -- Implementation
 
 feature -- Specification
  
- 	to_mml_set: MML_SET [G]
- 		do
- 			check is_executable: False then end
- 		end
+	to_mml_set: MML_SET [G]
+			-- Set of elements in the current array.
+		do
+			Result := to_mml_sequence.range
+		end
  
- 	to_mml_sequence: MML_SEQUENCE [G]
- 		do
- 			check is_executable: False then end
- 		end
+	to_mml_sequence: MML_SEQUENCE [G]
+			-- Snapshot of the elements, starting at model index 1.
+		local
+			l_snapshot: ARRAY [G]
+		do
+			l_snapshot := subarray (lower, upper)
+			l_snapshot.rebase (1)
+			create Result.make_from_array (l_snapshot)
+		end
  
  	to_simple_array: SIMPLE_ARRAY [G]
  		do

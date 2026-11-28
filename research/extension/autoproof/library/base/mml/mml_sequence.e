@@ -182,7 +182,7 @@ feature -- Comparison
 			maps_to: "Seq#Equal"
 		do
 			Result := attached {MML_SEQUENCE [G]} a_other as sequence and then
-				(count = sequence.count and Current <= sequence)
+				count = sequence.count and then is_prefix_of (sequence)
 		end
 
 	is_less_equal alias "<=" (a_other: MML_SEQUENCE [G]): BOOLEAN
@@ -391,7 +391,7 @@ feature -- Iterable implementation
 		note
 			maps_to: "Seq#Range"
 		do
-			check is_executable: False then end
+			Result := array.new_cursor
 		end
 
 feature -- Convenience

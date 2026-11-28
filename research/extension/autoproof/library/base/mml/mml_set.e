@@ -1,4 +1,4 @@
-note
+﻿note
 	description: "Finite sets."
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
@@ -276,9 +276,7 @@ feature -- Iterable implementation
 		note
 			maps_to: ""
 		do
-			 check is_executable: False then end
-			-- Li: the target of creation call cannot be a deffered type
-			-- Result := create {ITERATION_CURSOR [ANY]}.default_create
+			Result := array.new_cursor
 		end
 
 feature -- Convenience

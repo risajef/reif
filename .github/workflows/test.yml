@@ -92,6 +92,21 @@ jobs:
           ec -config "$AP/autoproof.ecf" -project_path "$PWD/build/bench" -target bench -melt -batch |& tee bench-build.log
           grep -Fq 'System Recompiled.' bench-build.log
 
+      - name: Run executable MML contracts
+        timeout-minutes: 10
+        run: |
+          mkdir -p build/runtime_mml
+          example="$AP/framework/eiffel2boogie/tests/runtime_mml"
+          ec -config "$example/runtime_mml.ecf" -project_path "$PWD/build/runtime_mml" -freeze -c_compile -batch
+          runtime="$PWD/build/runtime_mml/EIFGENs/runtime_mml/W_code/runtime_mml"
+          "$runtime"
+          if "$runtime" --bad > runtime-mml-rejected.log 2>&1; then
+            echo "An incorrect MML postcondition was accepted"
+            exit 1
+          fi
+          grep -F 'model_update' runtime-mml-rejected.log
+          grep -F 'Postcondition violated.' runtime-mml-rejected.log
+
       - name: Check Boogie theory and counterexamples
         timeout-minutes: 5
         run: |
@@ -227,6 +242,7 @@ jobs:
           name: autoproof-logs
           path: |
             bench-build.log
+            runtime-mml-rejected.log
             test_out.txt
             theory.log
             theory.model

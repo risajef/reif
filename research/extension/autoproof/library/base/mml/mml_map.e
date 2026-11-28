@@ -1,4 +1,4 @@
-note
+﻿note
 	description: "Finite maps."
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
@@ -358,7 +358,7 @@ feature -- Iterable implementation
 		note
 			maps_to: "Map#Domain"
 		do
-			check is_executable: False then end
+			Result := keys.new_cursor
 		end
 
 feature -- Convenience
