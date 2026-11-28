@@ -102,7 +102,8 @@ jobs:
           "$boogie" /trace /typeEncoding:p /timeLimit:20 /errorLimit:0 /mv:theory.model \
             "$AP/base_theory.bpl" "$AP/agents.bpl" "$AP/arrays.bpl" "$AP/special.bpl" "$AP/tuples.bpl" \
             "$AP/library/base/mml/"*.bpl \
-            "$tests/sequence_axioms.bpl" "$tests/type_axioms.bpl" "$tests/arithmetic_axioms.bpl" "$tests/equality_axioms.bpl" |& tee theory.log
+            "$tests/sequence_axioms.bpl" "$tests/type_axioms.bpl" "$tests/arithmetic_axioms.bpl" "$tests/equality_axioms.bpl" \
+            "$tests/precondition_axioms.bpl" |& tee theory.log
           python3 - <<'PYTHON'
           import re
           from pathlib import Path
@@ -119,14 +120,16 @@ jobs:
               "rejected_euclidean_remainder": "error",
               "equality_accepts_distinct_values": "verified",
               "equality_rejects_identity_only": "error",
+              "inherited_precondition_admits_both_paths": "verified",
+              "require_else_path_is_reachable": "error",
           }
           pattern = r"^Verifying (\w+) \.\.\.[^\S\n]*\n(?:\[TRACE\][^\n]*\n)*\s*\[[^\n]+\]\s+(\w+)\s*$"
           outcomes = dict(re.findall(pattern, log, re.M))
-          if outcomes != expected or not re.search(r"^Boogie program verifier finished with 5 verified, 5 errors$", log, re.M):
+          if outcomes != expected or not re.search(r"^Boogie program verifier finished with 6 verified, 6 errors$", log, re.M):
               raise SystemExit(f"Unexpected theory proof outcomes: {outcomes}")
           model = Path("theory.model").read_text().splitlines()
-          if model.count("*** MODEL") != 5 or model.count("*** END_MODEL") != 5:
-              raise SystemExit("Boogie did not emit five complete counterexample models")
+          if model.count("*** MODEL") != 6 or model.count("*** END_MODEL") != 6:
+              raise SystemExit("Boogie did not emit six complete counterexample models")
           PYTHON
 
       - name: Precompile test precompiles

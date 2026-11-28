@@ -70,6 +70,8 @@ feature -- Translation: Signature
 			l_contracts: like contracts_of
 			l_fields: LINKED_LIST [TUPLE [o: IV_EXPRESSION; f: IV_ENTITY]]
 			l_modifies: IV_MODIFIES
+			l_precondition: IV_PRECONDITION
+			l_translator: E2B_CONTRACT_EXPRESSION_TRANSLATOR
 		do
 			set_context (a_feature, a_type)
 			translation_pool.add_type (current_type)
@@ -121,8 +123,21 @@ feature -- Translation: Signature
 
 				-- Pre- and postconditions
 			l_contracts := contracts_of (current_feature, current_type)
-			across l_contracts.pre as j loop
-				process_precondition (j.clause, j.origin)
+			if l_contracts.pre.count = 1 then
+				across l_contracts.pre.first as j loop
+					process_precondition (j.clause, j.origin)
+				end
+			elseif not l_contracts.pre.is_empty then
+				create l_translator.make
+				l_translator.set_context (current_feature, current_type)
+				create l_precondition.make (effective_precondition (current_feature, current_type,
+					l_contracts.pre, l_translator.entity_mapping))
+				l_precondition.node_info.set_type ("pre")
+				l_precondition.node_info.set_tag ("inherited_precondition")
+				if current_boogie_procedure.is_full_coverage_tests_enabled then
+					l_precondition.set_free
+				end
+				current_boogie_procedure.add_contract (l_precondition)
 			end
 
 				-- *Li: Add preconditions for optmization

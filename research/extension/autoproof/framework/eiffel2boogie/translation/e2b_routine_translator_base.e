@@ -105,17 +105,19 @@ feature -- Helper functions: arguments and result
 
 feature -- Helper functions: contracts
 
-	contracts_of (a_feature: E2B_FEATURE_I; a_type: E2B_CL_TYPE_A): TUPLE [pre, post, modifies, reads, decreases: LIST [E2B_ASSERT_ORIGIN]]
+	contracts_of (a_feature: E2B_FEATURE_I; a_type: E2B_CL_TYPE_A): TUPLE [pre: LIST [LIST [E2B_ASSERT_ORIGIN]]; post, modifies, reads, decreases: LIST [E2B_ASSERT_ORIGIN]]
 			-- Contracts for feature `a_feature' of type `a_type' separated into preconditions, postconiditons, modify clauses, read clauses, and decreases clauses;
 			-- with their origin class.
 		require
 			feature_not_void: a_feature /= Void
 		local
-			l_pre, l_post, l_modifies, l_reads, l_decreases: LINKED_LIST [E2B_ASSERT_ORIGIN]
+			l_pre: LINKED_LIST [LIST [E2B_ASSERT_ORIGIN]]
+			l_group, l_immediate, l_post, l_modifies, l_reads, l_decreases: LINKED_LIST [E2B_ASSERT_ORIGIN]
 			l_class: E2B_CLASS_C
 			a: ASSERT_B
 		do
 			create l_pre.make
+			create l_immediate.make
 			create l_post.make
 			create l_modifies.make
 			create l_reads.make
@@ -127,7 +129,7 @@ feature -- Helper functions: contracts
 				l_class := a_feature.written_class
 				if l_byte_code.precondition /= Void then
 					across l_byte_code.precondition as p loop
-						l_pre.extend (create {E2B_ASSERT_ORIGIN}.make (p, l_class))
+						l_immediate.extend (create {E2B_ASSERT_ORIGIN}.make (p, l_class))
 					end
 				end
 
@@ -141,9 +143,11 @@ feature -- Helper functions: contracts
 					l_byte_code.formulate_inherited_assertions (a_feature.assert_id_set)
 					across Context.inherited_assertion.precondition_list as precond loop
 						l_class := create {E2B_CLASS_C}.make (Context.inherited_assertion.precondition_types [@ precond.target_index].type.base_class)
+						create l_group.make
 						across precond as l_assert loop
-							l_pre.extend (create {E2B_ASSERT_ORIGIN}.make (l_assert, l_class))
+							l_group.extend (create {E2B_ASSERT_ORIGIN}.make (l_assert, l_class))
 						end
+						l_pre.extend (l_group)
 					end
 
 					across Context.inherited_assertion.postcondition_list as postcond loop
@@ -154,25 +158,37 @@ feature -- Helper functions: contracts
 					end
 				end
 			end
-			from
-				l_pre.start
-			until
-				l_pre.after
-			loop
-				a := l_pre.item.clause
-				if helper.is_clause_reads (a) then
-					l_reads.extend (l_pre.item)
-					l_pre.remove
-				elseif helper.is_clause_modify (a) then
-					e2b_error.add_semantic_warning (a_feature, messages.predicate_outside_of_postcondition_and_loop_invariant ("Modify"), a.line_number)
-					l_modifies.extend (l_pre.item)
-					l_pre.remove
-				elseif helper.is_clause_decreases (a) then
-					l_decreases.extend (l_pre.item)
-					l_pre.remove
-				else
-					l_pre.forth
+			if not l_immediate.is_empty then
+				l_pre.extend (l_immediate)
+			end
+			across l_pre as group loop
+				from
+					group.start
+				until
+					group.after
+				loop
+					a := group.item.clause
+					if helper.is_clause_reads (a) then
+						l_reads.extend (group.item)
+						group.remove
+					elseif helper.is_clause_modify (a) then
+						e2b_error.add_semantic_warning (a_feature, messages.predicate_outside_of_postcondition_and_loop_invariant ("Modify"), a.line_number)
+						l_modifies.extend (group.item)
+						group.remove
+					elseif helper.is_clause_decreases (a) then
+						l_decreases.extend (group.item)
+						group.remove
+					else
+						group.forth
+					end
 				end
+			end
+			if a_feature.assert_id_set /= Void and then not a_type.is_basic and then
+				not a_feature.assert_id_set.has_precondition
+			then
+					-- A precondition-free origin admits every call. Keep the
+					-- annotations collected above for frames and termination.
+				l_pre.wipe_out
 			end
 			from
 				l_post.start
@@ -218,22 +234,7 @@ feature -- Helper functions: contracts
 			l_translator.set_context (a_feature, a_type)
 			l_translator.copy_entity_mapping (a_mapping)
 
-			l_pre := factory.true_
-			across l_contracts.pre as c loop
-				l_translator.set_origin_class (c.origin)
-
-				check attached c.origin.class_type_in_context (c.origin.actual_type, Void, current_type) as l_type then
-					if attached c.origin.feature_of_rout_id (a_feature.rout_id_set.first) as l_feat then
-						l_feat.set_up_byte_context (l_type)
-					else
-						set_up_byte_context (l_type)
-					end
-			    end
-
-
-				c.clause.process (l_translator)
-				l_pre := factory.and_clean (l_pre, l_translator.last_expression)
-			end
+			l_pre := effective_precondition (a_feature, a_type, l_contracts.pre, a_mapping)
 			l_post := factory.true_
 			across l_contracts.post as c loop
 				l_translator.set_origin_class (c.origin)
@@ -251,6 +252,49 @@ feature -- Helper functions: contracts
 			end
 			a_feature.set_up_byte_context (a_type)
 			Result := [l_pre, l_post]
+		end
+
+	effective_precondition (a_feature: E2B_FEATURE_I; a_type: E2B_CL_TYPE_A;
+		a_groups: LIST [LIST [E2B_ASSERT_ORIGIN]]; a_mapping: E2B_ENTITY_MAPPING): IV_EXPRESSION
+			-- Disjoin inherited alternatives while preserving short-circuit evaluation.
+		local
+			l_match, l_group, l_safe, l_evaluated: IV_EXPRESSION
+			l_translator: E2B_CONTRACT_EXPRESSION_TRANSLATOR
+		do
+			if a_groups.is_empty then
+				Result := factory.true_
+			else
+				create l_translator.make
+				l_translator.set_context (a_feature, a_type)
+				l_translator.copy_entity_mapping (a_mapping)
+				l_match := factory.false_
+				l_safe := factory.true_
+				across a_groups as group loop
+					l_group := factory.true_
+					across group as clause loop
+						l_translator.set_origin_class (clause.origin)
+						l_translator.set_context_line_number (clause.clause.line_number)
+						l_translator.set_context_tag (clause.clause.tag)
+						l_translator.side_effect.wipe_out
+						check attached clause.origin.class_type_in_context (clause.origin.actual_type, Void, a_type) as l_type then
+							if attached clause.origin.feature_of_rout_id (a_feature.rout_id_set.first) as l_feature then
+								l_feature.set_up_byte_context (l_type)
+							else
+								set_up_byte_context (l_type)
+							end
+						end
+						clause.clause.process (l_translator)
+						l_evaluated := factory.and_clean (factory.not_ (l_match), l_group)
+						across l_translator.side_effect as assertion loop
+							l_safe := factory.and_clean (l_safe, factory.implies_clean (l_evaluated, assertion.expression))
+						end
+						l_group := factory.and_clean (l_group, l_translator.last_expression)
+					end
+					l_match := factory.or_clean (l_match, l_group)
+				end
+				Result := factory.and_clean (l_safe, l_match)
+				a_feature.set_up_byte_context (a_type)
+			end
 		end
 
 	modify_expressions_of (a_clauses: LIST [E2B_ASSERT_ORIGIN]; a_translator: E2B_CONTRACT_EXPRESSION_TRANSLATOR): TUPLE [full_objects: LIST [IV_EXPRESSION]; partial_objects: LIST [E2B_FRAME_ELEMENT]; model_objects: LIST [E2B_FRAME_ELEMENT]]
