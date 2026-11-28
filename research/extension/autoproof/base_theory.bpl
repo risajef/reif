@@ -378,6 +378,20 @@ function detachable(heap: HeapType, o: ref, t: Type) returns (bool) {
 	(o == Void) || attached(heap, o, t)
 }
 
+// Dynamic object equality dispatch. A comparison with no available Eiffel
+// specification has an unconstrained Boolean result for equal dynamic types.
+function object_equal_result(heap: HeapType, left: ref, right: ref): bool;
+function object_equal_read_frame(heap: HeapType, left: ref, right: ref): Frame;
+
+function {:inline} object_equal_may_dispatch(left: ref, right: ref): bool {
+  left != Void && right != Void && type_of(left) == type_of(right)
+}
+
+function {:inline} eiffel_object_equal(heap: HeapType, left: ref, right: ref): bool {
+  if left == Void || right == Void then left == right
+  else type_of(left) == type_of(right) && object_equal_result(heap, left, right)
+}
+
 // ----------------------------------------------------------------------
 // Basic types
 

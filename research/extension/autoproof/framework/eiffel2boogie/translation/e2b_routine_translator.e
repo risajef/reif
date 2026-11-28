@@ -802,6 +802,12 @@ feature -- Translation: Functions
 
 				-- Definition
 			generate_definition (l_function)
+			if a_feature.rout_id_set.has (system.any_type.base_class.feature_named ("is_equal").rout_id_set.first) and then
+				not a_feature.is_external and then not a_feature.is_once and then not a_feature.has_explicit_rescue and then
+				l_function.arguments.count = 3 and then l_function.arguments.last.type ~ types.ref
+			then
+				generate_object_equality_dispatch (l_function)
+			end
 			if not a_feature.is_functional then
 					-- Add a postcondition to the corresponding procedure connecting it to the function
 					-- (so that properties claimed about the function can be traced back to the procedure result).
@@ -1158,6 +1164,41 @@ feature {NONE} -- Translation: Functions
 			Result.entity_mapping.set_heap (create {IV_ENTITY}.make ("heap", types.heap))
 			Result.set_context (current_feature, current_type)
 			Result.entity_mapping.set_result (a_fcall)
+		end
+
+	generate_object_equality_dispatch (a_function: IV_FUNCTION)
+			-- Connect object equality to the Eiffel query for its exact dynamic type.
+		local
+			l_heap, l_left, l_right: IV_ENTITY
+			l_type, l_guard: IV_EXPRESSION
+			l_args: ARRAY [IV_EXPRESSION]
+			l_dispatch, l_call, l_read_frame, l_read_call: IV_FUNCTION_CALL
+			l_axiom: IV_FORALL
+		do
+			create l_heap.make ("heap", types.heap)
+			create l_left.make ("lhs", types.ref)
+			create l_right.make ("rhs", types.ref)
+			l_type := factory.type_value (current_type)
+			l_args := <<l_heap, l_left, l_right>>
+			l_dispatch := factory.function_call ("object_equal_result", l_args, types.bool)
+			l_call := factory.function_call (a_function.name, l_args, types.bool)
+			l_guard := factory.and_ (
+				factory.function_call ("attached_exact", <<l_heap, l_left, l_type>>, types.bool),
+				factory.function_call ("attached_exact", <<l_heap, l_right, l_type>>, types.bool))
+			l_guard := factory.and_ (l_guard, factory.function_call (
+				name_translator.boogie_function_precondition (a_function.name), l_args, types.bool))
+			translation_pool.add_read_frame_function (current_feature, current_type)
+			l_read_frame := factory.function_call ("object_equal_read_frame", l_args, types.frame)
+			l_read_call := factory.function_call (
+				name_translator.boogie_function_for_read_frame (current_feature, current_type), l_args, types.frame)
+			create l_axiom.make (factory.implies_ (l_guard, factory.and_ (
+				factory.equiv (l_dispatch, l_call), factory.equal (l_read_frame, l_read_call))))
+			l_axiom.add_bound_variable (l_heap)
+			l_axiom.add_bound_variable (l_left)
+			l_axiom.add_bound_variable (l_right)
+			l_axiom.add_trigger (l_dispatch)
+			l_axiom.add_trigger (l_read_frame)
+			boogie_universe.add_declaration (create {IV_AXIOM}.make (l_axiom))
 		end
 
 	generate_frame_axiom (a_function, a_function0: IV_FUNCTION)

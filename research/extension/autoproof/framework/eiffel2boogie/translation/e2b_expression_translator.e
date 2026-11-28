@@ -331,7 +331,7 @@ feature -- Visitors
 			l_left, l_right, l_quotient: IV_EXPRESSION
 			l_boogie_type: IV_TYPE
 			l_fcall: IV_FUNCTION_CALL
-			l_fname: STRING
+			l_fname, l_operator: STRING
 		do
 			safe_process (a_node.left)
 			l_left := last_expression
@@ -339,10 +339,27 @@ feature -- Visitors
 			safe_process (a_node.right)
 			l_right := last_expression
 
+			l_operator := if a_operator ~ "~" then "==" else a_operator end
 			l_boogie_type := types.for_class_type (class_type_in_current_context (a_node.type))
 
 			l_class := class_type_in_current_context (a_node.left.type).base_class
-			if a_operator ~ "div" or else a_operator ~ "mod" then
+			if a_operator ~ "~" and then l_left.type ~ types.ref and then l_right.type ~ types.ref then
+				last_expression := factory.function_call ("eiffel_object_equal", <<entity_mapping.heap, l_left, l_right>>, types.bool)
+				register_object_equality (class_type_in_current_context (a_node.left.type))
+				register_object_equality (class_type_in_current_context (a_node.right.type))
+				if attached context_readable then
+					add_safety_check (factory.implies_ (
+						factory.function_call ("object_equal_may_dispatch", <<l_left, l_right>>, types.bool),
+						factory.function_call ("Frame#Subset", <<
+							factory.function_call ("object_equal_read_frame", <<entity_mapping.heap, l_left, l_right>>, types.frame),
+							context_readable>>, types.bool)), "access", "frame_readable", context_line_number)
+				end
+			elseif a_operator ~ "~" and then (l_left.type ~ types.ref or else l_right.type ~ types.ref) and then
+				not (a_node.left.type.is_none or else a_node.right.type.is_none)
+			then
+				e2b_error.add_unsupported_error (context_feature, "Object equality between boxed and unboxed values is not supported.", context_line_number)
+				last_expression := dummy_node (a_node.type)
+			elseif l_operator ~ "div" or else l_operator ~ "mod" then
 				add_safety_check (factory.not_equal (l_right, factory.int_value (0)),
 					"check", "nonzero_divisor", context_line_number)
 				l_quotient := factory.function_call ("divide", <<l_left, l_right>>, types.int)
@@ -351,56 +368,72 @@ feature -- Visitors
 					add_safety_check (factory.function_call (l_fname, <<l_quotient>>, types.bool),
 						"overflow", "division_overflow", context_line_number)
 				end
-				if a_operator ~ "div" then
+				if l_operator ~ "div" then
 					last_expression := l_quotient
 				else
 					last_expression := factory.function_call ("modulo", <<l_left, l_right>>, types.int)
 				end
 			elseif attached l_class and then l_class.is_logical then
-				check a_operator ~ "==" or a_operator ~ "!=" end
-				(create {E2B_CUSTOM_LOGICAL_HANDLER}).handle_binary (Current, l_class, l_left, l_right, a_operator)
+				check l_operator ~ "==" or l_operator ~ "!=" end
+				(create {E2B_CUSTOM_LOGICAL_HANDLER}).handle_binary (Current, l_class, l_left, l_right, l_operator)
 			elseif is_in_quantifier and options.is_triggering_on_arithmetic then
-				if a_operator ~ "+" then
+				if l_operator ~ "+" then
 					last_expression := factory.function_call ("add", <<l_left, l_right>>, types.int)
-				elseif a_operator ~ "-" then
+				elseif l_operator ~ "-" then
 					last_expression := factory.function_call ("subtract", <<l_left, l_right>>, types.int)
-				elseif a_operator ~ "*" then
+				elseif l_operator ~ "*" then
 					last_expression := factory.function_call ("multiply", <<l_left, l_right>>, types.int)
 				else
-					create {IV_BINARY_OPERATION} last_expression.make (l_left, a_operator, l_right, l_boogie_type)
+					create {IV_BINARY_OPERATION} last_expression.make (l_left, l_operator, l_right, l_boogie_type)
 				end
 
 			-- Integer boxing
 			elseif requires_left_numerical_boxing (a_node) then
 				l_left := factory.function_call ("boxed_int", <<l_left>>, types.ref)
-				create {IV_BINARY_OPERATION} last_expression.make (l_right, a_operator, l_left, l_boogie_type)
+				create {IV_BINARY_OPERATION} last_expression.make (l_right, l_operator, l_left, l_boogie_type)
 
 			elseif requires_right_numerical_boxing (a_node) then
 				l_right := factory.function_call ("boxed_int", <<l_right>>, types.ref)
-				create {IV_BINARY_OPERATION} last_expression.make (l_right, a_operator, l_left, l_boogie_type)
+				create {IV_BINARY_OPERATION} last_expression.make (l_right, l_operator, l_left, l_boogie_type)
 
 			-- Boolean boxing
 			elseif requires_left_boolean_boxing (a_node) then
 				l_left := factory.function_call ("boxed_bool", <<l_left>>, types.ref)
-				create {IV_BINARY_OPERATION} last_expression.make (l_right, a_operator, l_left, l_boogie_type)
+				create {IV_BINARY_OPERATION} last_expression.make (l_right, l_operator, l_left, l_boogie_type)
 
 			elseif requires_right_boolean_boxing (a_node) then
 				l_right := factory.function_call ("boxed_bool", <<l_right>>, types.ref)
-				create {IV_BINARY_OPERATION} last_expression.make (l_right, a_operator, l_left, l_boogie_type)
+				create {IV_BINARY_OPERATION} last_expression.make (l_right, l_operator, l_left, l_boogie_type)
 
 			else
-				create {IV_BINARY_OPERATION} last_expression.make (l_left, a_operator, l_right, l_boogie_type)
+				create {IV_BINARY_OPERATION} last_expression.make (l_left, l_operator, l_right, l_boogie_type)
 			end
 			if
 				options.is_checking_overflow and then
 				(a_node.left.type.is_integer or a_node.left.type.is_natural) and then
-				(a_operator ~ "+" or a_operator ~ "-" or a_operator ~ "*")
+				(l_operator ~ "+" or l_operator ~ "-" or l_operator ~ "*")
 			then
 					-- Arithmetic operation
 				l_fname := "is_" + a_node.left.type.base_class.name.as_lower
 				create l_fcall.make (l_fname, types.bool)
 				l_fcall.add_argument (last_expression)
 				add_safety_check (l_fcall, "overflow", context_tag, context_line_number)
+			end
+		end
+
+	register_object_equality (a_type: E2B_CL_TYPE_A)
+			-- Make the equality specification for a possible dynamic type available.
+		do
+			if not a_type.type_a.is_none and then not a_type.has_formal_generic and then
+				attached a_type.base_class.feature_of_rout_id_set (
+					system.any_type.base_class.feature_named ("is_equal").rout_id_set) as l_feature and then
+				not l_feature.is_external and then not l_feature.is_once and then not l_feature.has_explicit_rescue
+			then
+				if l_feature.has_functional_representation then
+					translation_pool.add_referenced_feature (l_feature, a_type)
+				else
+					e2b_error.add_unsupported_error (context_feature, "Impure object equality is not supported.", context_line_number)
+				end
 			end
 		end
 
@@ -683,8 +716,7 @@ feature -- Visitors
 	process_bin_tilde_b (a_node: BIN_TILDE_B)
 			-- <Precursor>
 		do
-				-- TODO: handle "is_equal"
-			process_binary (a_node, "==")
+			process_binary (a_node, "~")
 		end
 
 	process_bool_const_b (a_node: BOOL_CONST_B)
