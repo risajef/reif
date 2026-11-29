@@ -245,6 +245,11 @@ axiom (forall<T> s0: Seq T, s1: Seq T :: { Seq#Length(Seq#Concat(s0,s1)) }
 function Seq#Update<T>(Seq T, int, T): Seq T;
 axiom (forall<T> s: Seq T, i: int, v: T :: { Seq#Length(Seq#Update(s,i,v)) }
   1 <= i && i <= Seq#Length(s) ==> Seq#Length(Seq#Update(s,i,v)) == Seq#Length(s));
+// Expose the update length when a postcondition describes the result with Seq#Equal.
+axiom (forall<T> target, source: Seq T, i: int, v: T ::
+  { Seq#Equal(target, Seq#Update(source, i, v)) }
+  1 <= i && i <= Seq#Length(source) && Seq#Equal(target, Seq#Update(source, i, v))
+  ==> Seq#Length(target) == Seq#Length(source));
 axiom (forall<T> s: Seq T, i: int, v: T, n: int :: { Seq#Item(Seq#Update(s,i,v),n) }
   1 <= n && n <= Seq#Length(s) ==>
     (i == n ==> Seq#Item(Seq#Update(s,i,v),n) == v) &&
