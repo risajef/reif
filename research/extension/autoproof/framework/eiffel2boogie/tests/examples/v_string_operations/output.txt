@@ -1,0 +1,12 @@
+======================================
+V_STRING_OPERATIONS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by V_STRING_OPERATIONS)
+Successfully verified.
+======================================
+V_STRING_OPERATIONS.search_and_order
+Successfully verified.
+======================================
+V_STRING_OPERATIONS.slices_and_concatenation
+Successfully verified.

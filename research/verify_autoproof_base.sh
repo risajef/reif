@@ -52,7 +52,6 @@ legacy_names=(
   simple_list.e
   std_files.e
   v_special.e
-  v_string.e
   mml_map.e
   mml_pair.e
   mml_relation.e
