@@ -323,16 +323,33 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 			k_closed_with_subjects: k.is_closed_with_subjects
 			lock_closed: lock.closed
 		do
+			check inv_only ("buckets_exist", "buckets_non_empty", "buckets_count", "buckets_lower", "buckets_owned", "lists_definition") end
+			Result := cell_for_key_at (k, index (k))
+		ensure
+			definition_not_found: not domain_has (k) implies Result = Void
+			definition_found: domain_has (k) implies Result /= Void and then
+				Result.item.left = domain_item (k) and then map [Result.item.left] = Result.item.right
+		end
+
+	cell_for_key_at (k: K; i: INTEGER): detachable V_LINKABLE [MML_PAIR [K, V]]
+			-- Cell in bucket `i' whose key equals `k', if present.
+		require
+			closed: closed
+			k_closed_with_subjects: k.is_closed_with_subjects
+			lock_closed: lock.closed
+			selected_bucket: i = index (k)
+		do
 			check inv_only ("locked_definition", "owns_definition", "buckets_non_empty", "buckets_lower", "buckets_count",
 						"lists_definition", "lists_counts", "buckets_content", "domain_not_too_small", "map_implementation",
 						"items_locked", "no_duplicates", "valid_buckets") end
 			check lock.inv_only ("owns_definition", "equivalence_definition", "hash_domain_definition", "hash_definition") end
-			Result := cell_equal (buckets [index (k)], k)
-			check ∀ j: 1 |..| buckets_ [index (k)].count ¦ buckets_ [index (k)] [j] = lists [index (k)].sequence [j].left end
+			Result := cell_equal (buckets [i], k)
+			check ∀ j: 1 |..| buckets_ [i].count ¦ buckets_ [i] [j] = lists [i].sequence [j].left end
 			if domain_has (k) and then attached Result then
 				k.lemma_transitive (Result.item.left, create {MML_SET [K]}.singleton (domain_item (k)))
 			end
 		ensure
+			cell_in_bucket: attached Result implies lists [i].cells.has (Result)
 			definition_not_found: not domain_has (k) implies Result = Void
 			definition_found: domain_has (k) implies Result /= Void and then
 				Result.item.left = domain_item (k) and then map [Result.item.left] = Result.item.right
