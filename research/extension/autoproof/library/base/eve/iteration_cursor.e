@@ -15,6 +15,7 @@ feature -- Access
 			-- Item at current cursor position.
 		require
 			closed: closed
+			subjects_closed: across subjects as s all s.closed end
 			valid_position: not after
 		deferred
 		end
@@ -25,6 +26,7 @@ feature -- Status report
 			-- Are there no more items to iterate over?
 		require
 			closed: closed
+			subjects_closed: across subjects as s all s.closed end
 		deferred
 		end
 
@@ -33,8 +35,8 @@ feature -- Cursor movement
 	forth
 			-- Move to next position.
 		require
-			valid_position: not after
 			subjects_closed: across subjects as s all s.closed end
+			valid_position: not after
 		deferred
 		end
 

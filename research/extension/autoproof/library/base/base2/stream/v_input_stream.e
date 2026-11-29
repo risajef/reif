@@ -14,8 +14,8 @@ feature -- Access
 	item: G
 			-- Item at current position.
 		require
-			not_off: not off
 			subjects_closed: ∀ s: subjects ¦ s.closed
+			not_off: not off
 		deferred
 		ensure
 			definition: Result = box.any_item
