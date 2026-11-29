@@ -807,10 +807,13 @@ feature -- Specification
 		note
 			status: ghost
 			explicit: contracts, wrapping
+			split_invariants: "not_observer", "owns_definition", "valid_buckets", "lists_counts",
+				"buckets_content", "map_implementation", "list_observers_same", "list_observers_count", "A2"
 		local
 			i, j: INTEGER
 		do
 			check it.inv_only ("subjects_definition", "A2") end
+			check split_here: inv_only ("lists_definition", "list_observers_same") end
 			unwrap
 			check attached {V_HASH_TABLE_ITERATOR [K, V]} it as htit then
 				check htit.inv_only ("target_is_bucket", "owns_definition") end
@@ -825,11 +828,13 @@ feature -- Specification
 				else
 					htit.list_iterator.unwrap
 				end
+				check split_here: htit.list_iterator.is_open end
 
 				from
 					j := 1
 				invariant
 					1 <= j and j <= lists.count + 1
+					lists = lists.old_
 					htit.list_iterator.is_open
 					∀ k: 1 |..| lists.count ¦ lists [k].is_wrapped and then
 							lists [k].observers = if k >= j and k /= i
@@ -845,9 +850,11 @@ feature -- Specification
 						lists [j].observers := lists [j].observers / htit.list_iterator
 						lists [j].wrap
 					end
+					check split_here: True end
 					j := j + 1
 				end
 			end
+			check split_here: inv_only ("list_observers_same") end
 			wrap
 		end
 
