@@ -20,7 +20,8 @@ feature -- Status report
 	is_handling_call (a_target_type: E2B_TYPE_A; a_feature: E2B_FEATURE_I): BOOLEAN
 			-- <Precursor>
 		do
-			Result := a_target_type.is_numeric and not (a_feature.written_in = system.any_id)
+			Result := (a_target_type.is_numeric and then a_feature.written_in /= system.any_id) or else
+				(a_target_type.is_character and then not a_target_type.is_character_32 and then a_feature.feature_name.same_string ("code"))
 		end
 
 feature -- Basic operations
@@ -110,7 +111,10 @@ feature -- Implementation
 			else
 				l_fname := Void
 			end
-			if l_fname /= Void then
+			if l_type.is_character and then not l_type.is_character_32 and then l_name.same_string ("code") then
+					-- Boogie already represents a CHARACTER_8 as its integer code.
+				a_translator.set_last_expression (a_translator.current_target)
+			elseif l_fname /= Void then
 				-- ToDo: is this correct
 				create l_fcall.make (l_fname, types.int)
 				l_fcall.add_argument (a_translator.current_target)

@@ -1,0 +1,9 @@
+======================================
+CHARACTER_CODE (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by CHARACTER_CODE)
+Successfully verified.
+======================================
+CHARACTER_CODE.code_of_a
+Successfully verified.
