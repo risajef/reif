@@ -31,30 +31,18 @@ feature {NONE} -- Initialization
 			no_observers: observers.is_empty
 			not_observing_t: not t.observers [Current]
 		local
-			i_: INTEGER
+			bucket_observers: MML_SET [ANY]
 		do
 			target := t
+			check t.inv_only ("list_observers_same") end
 			t.unwrap
 
 			t.observers := t.observers & Current
 			t.lemma_lists_domain (1)
+			bucket_observers := t.lists [1].observers
 			list_iterator := t.buckets [1].new_cursor
-			from
-				i_ := 2
-			invariant
-				2 <= i_ and i_ <= t.lists.count + 1
-				∀ j: 1 |..| t.lists.count ¦ t.lists [j].is_wrapped
-				∀ j: 1 |..| (i_ - 1) ¦ t.lists [j].observers = t.lists [j].observers.old_ & list_iterator
-				∀ j: i_ |..| t.lists.count ¦ t.lists [j].observers = t.lists [j].observers.old_
-				t.inv_only ("A2", "items_locked", "no_duplicates", "valid_buckets")
-				modify_field (["observers", "closed"], t.lists.range)
-			until
-				i_ > t.lists.count
-			loop
-				t.lemma_lists_domain (i_)
-				t.lists [i_].add_iterator (list_iterator)
-				i_ := i_ + 1
-			end
+			register_bucket_observers (t, list_iterator, bucket_observers)
+			check shared_bucket_observers: t.inv_only ("list_observers_same") end
 			t.wrap
 
 			bucket_index := 0
@@ -69,6 +57,50 @@ feature {NONE} -- Initialization
 			list_iterator.is_fresh
 			modify_field (["observers", "closed"], t)
 			modify (Current)
+		end
+
+	register_bucket_observers (t: V_HASH_TABLE [K, V]; cursor: like list_iterator; original_observers: MML_SET [ANY])
+			-- Register `cursor' with the buckets after its initial bucket.
+		note
+			explicit: contracts, wrapping
+		require
+			table_open: t.is_open
+			buckets_present: not t.lists.is_empty
+			buckets_wrapped: ∀ j: 1 |..| t.lists.count ¦ t.lists [j].is_wrapped
+			first_bucket_registered: t.lists [1].observers = original_observers & cursor
+			other_observers: ∀ j: 2 |..| t.lists.count ¦ t.lists [j].observers = original_observers
+			t.inv_only ("subjects_definition", "lock_exists", "locked_non_void", "buckets_non_empty")
+			t.inv_only ("A2", "items_locked", "no_duplicates", "valid_buckets", "lists_distinct", "owns_definition")
+		local
+			i: INTEGER
+		do
+			from
+				i := 2
+			invariant
+				2 <= i and i <= t.lists.count + 1
+				t.is_open
+				∀ j: 1 |..| t.lists.count ¦ t.lists [j].is_wrapped
+				∀ j: 1 |..| (i - 1) ¦ t.lists [j].observers = original_observers & cursor
+				∀ j: i |..| t.lists.count ¦ t.lists [j].observers = original_observers
+				t.inv_only ("subjects_definition", "lock_exists", "locked_non_void", "buckets_non_empty")
+				t.inv_only ("A2")
+				t.inv_only ("items_locked")
+				t.inv_only ("no_duplicates")
+				t.inv_only ("valid_buckets")
+				t.inv_only ("lists_distinct", "owns_definition")
+				modify_field (["observers", "closed"], t.lists.range)
+			until
+				i > t.lists.count
+			loop
+				t.lemma_lists_domain (i)
+				t.lists [i].add_iterator (cursor)
+				i := i + 1
+			end
+		ensure
+			buckets_wrapped: ∀ j: 1 |..| t.lists.count ¦ t.lists [j].is_wrapped
+			all_buckets_registered: ∀ j: 1 |..| t.lists.count ¦ t.lists [j].observers = original_observers & cursor
+			t.inv_only ("A2", "items_locked", "no_duplicates", "valid_buckets", "lists_distinct", "owns_definition")
+			modify_field (["observers", "closed"], t.lists.range)
 		end
 
 feature -- Initialization

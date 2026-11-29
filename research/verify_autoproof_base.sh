@@ -93,6 +93,7 @@ proved_features=(
   V_HASH_TABLE.make
   V_HASH_TABLE.make_empty_buckets
   V_HASH_TABLE_ITERATOR.is_equal_
+  V_HASH_TABLE_ITERATOR.register_bucket_observers
   V_INTEGER_INTERVAL.make
   V_INTEGER_INTERVAL.count
   V_LINKED_LIST.default_create
