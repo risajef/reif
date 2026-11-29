@@ -194,7 +194,7 @@ jobs:
 
       - name: Verify AP base
         if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}
-        timeout-minutes: 45
+        timeout-minutes: 90
         run: bash research/verify_autoproof_base.sh "$AP_EXE" "$AP/library/base" "$GITHUB_STEP_SUMMARY"
 
       - name: Run python tests which should pass

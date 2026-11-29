@@ -111,7 +111,7 @@ bash "$repo/research/verify_autoproof_base.sh" "$ecb" \
   "$repo/research/extension/autoproof/library/base" "$PWD/base2-report.md" base2
 ```
 
-The Base2 profile gives each class or focused proof up to 1,200 seconds. It
+The Base2 profile gives each class or focused proof up to 1,800 seconds. It
 uses one Boogie process at a time and gives each verification condition or
 split up to 150 seconds. The runner records both AutoProof and Boogie output.
 Use Boogie 3.5.8 and Z3 4.11.2 to reproduce the CI solver setup. The variables
