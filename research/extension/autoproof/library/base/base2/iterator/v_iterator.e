@@ -138,6 +138,7 @@ feature -- Cursor movement
 		deferred
 		ensure then
 			index_effect: index_ = old index_ + 1
+			sequence_preserved: sequence ~ old sequence
 		end
 
 	back
