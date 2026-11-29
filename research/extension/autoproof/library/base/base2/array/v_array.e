@@ -142,6 +142,7 @@ feature -- Access
 			status: impure
 			explicit: wrapping
 		do
+			check inv end
 			create Result.make (lower, upper)
 		ensure then
 			same_count: Result.count = count
