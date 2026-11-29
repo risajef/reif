@@ -54,7 +54,6 @@ legacy_names=(
   v_special.e
   mml_pair.e
   mml_relation.e
-  mml_sequence.e
 )
 if [[ $scope == base2 ]]; then
     legacy_names=()
