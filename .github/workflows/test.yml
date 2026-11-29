@@ -177,6 +177,13 @@ jobs:
           for command in verify autoproof; do
             sed -n '/^======================================$/,$p' "$command.log" > "$command.proof"
             grep -Fxq 'Successfully verified.' "$command.proof"
+            "$AP_EXE" -batch -config "$config" "-$command" -forked 1 -noprinttime V_STRING.count V_STRING.plus > "$command.mixed" 2>&1
+            grep -Fxq 'V_STRING.plus' "$command.mixed"
+            grep -Fxq 'Successfully verified.' "$command.mixed"
+            status=0
+            "$AP_EXE" -batch -config "$config" "-$command" -forked 1 -noprinttime V_STRING.count > "$command.skipped" 2>&1 || status=$?
+            test "$status" -ne 0
+            grep -Fxq 'Error code: APVF' "$command.skipped"
             status=0
             "$AP_EXE" -batch -config "$config" "-$command" printtime:false PROOF_SPLIT.unproved_check > "$command.failed" 2>&1 || status=$?
             test "$status" -ne 0

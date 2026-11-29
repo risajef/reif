@@ -103,7 +103,7 @@ feature {NONE} -- Request state
 
 	is_cluster_collection_requested, is_override_collection_requested: BOOLEAN
 
-	is_html, is_measured, is_failure_status_enabled, has_failed: BOOLEAN
+	is_html, is_measured, is_failure_status_enabled, has_failed, has_verified: BOOLEAN
 
 	result_observer: detachable PROCEDURE [E2B_RESULT]
 
@@ -158,6 +158,8 @@ feature -- Execution
 					l_start, l_duration: NATURAL_64
 		do
 			create autoproof.make
+			has_failed := False
+			has_verified := False
 			if has_option ("-fix") then
 				options.failures_for_fix.wipe_out
 			end
@@ -212,17 +214,17 @@ feature -- Execution
 					output_window.add ("Total time: " + l_duration.out + "%N")
 				end
 			end
-			if has_failed then
+			if is_failure_status_enabled and then (has_failed or else not has_verified) then
+				error_handler.insert_error (create {AP_VERIFICATION_FAILURE}.make)
 				error_handler.checksum
 			end
 		end
 
 	record_status (verification_result: E2B_RESULT)
+			-- Collect outcomes from every batch before deciding the command's exit status.
 		do
-			if not verification_result.is_verification_successful and then not has_failed then
-				has_failed := True
-				error_handler.insert_error (create {AP_VERIFICATION_FAILURE}.make)
-			end
+			has_failed := has_failed or else verification_result.has_execution_errors or else verification_result.has_verification_errors
+			has_verified := has_verified or else verification_result.is_verification_successful
 		end
 
 	has_option (s: READABLE_STRING_GENERAL): BOOLEAN
