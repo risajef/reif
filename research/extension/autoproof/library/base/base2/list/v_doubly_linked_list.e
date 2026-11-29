@@ -690,6 +690,36 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 
 	merge_after (other: V_DOUBLY_LINKED_LIST [G]; c: detachable V_DOUBLY_LINKABLE [G]; index_: INTEGER)
 			-- Merge `other' into `Current' after cell `c'. If `c' is `Void', merge to the front.
+		require
+			valid_index: 0 <= index_ and index_ <= cells.count
+			c_void_if_before: (index_ = 0) = (c = Void)
+			c_in_list_if_in_domain: 1 <= index_ implies cells [index_] = c
+			other_not_current: other /= Current
+			wrapped: is_wrapped
+			other_wrapped: other.is_wrapped
+			observers_open: ∀ o: observers ¦ o.is_open
+			other_observers_open: ∀ o: other.observers ¦ o.is_open
+		do
+			other.lemma_merge_model
+			if other.count_ > 0 then
+				merge_nonempty_after (other, c, index_)
+			else
+				lemma_merge_model
+				check split_here: other.cells.is_empty and other.sequence.is_empty end
+				check split_here: cells ~ cells.front (index_) + cells.tail (index_ + 1) end
+				check split_here: sequence ~ sequence.front (index_) + sequence.tail (index_ + 1) end
+			end
+		ensure
+			wrapped: is_wrapped
+			other_wrapped: other.is_wrapped
+			sequence_effect: sequence = old (sequence.front (index_) + other.sequence + sequence.tail (index_ + 1))
+			other_sequence_effect: other.sequence.is_empty
+			cells_effect: cells = old (cells.front (index_) + other.cells + cells.tail (index_ + 1))
+			modify_model ("sequence", [Current, other])
+		end
+
+	merge_nonempty_after (other: V_DOUBLY_LINKED_LIST [G]; c: detachable V_DOUBLY_LINKABLE [G]; index_: INTEGER)
+			-- Transfer the cells of the nonempty `other' after `c'.
 		note
 			split_invariants: "not_observer", "bag_definition", "lower_definition", "count_definition",
 				"cells_domain", "sequence_implementation", "cells_linked", "cells_first", "cells_last", "A2"
@@ -702,6 +732,7 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 			other_wrapped: other.is_wrapped
 			observers_open: ∀ o: observers ¦ o.is_open
 			other_observers_open: ∀ o: other.observers ¦ o.is_open
+			other_nonempty: not other.sequence.is_empty
 		local
 			other_first, other_last: V_DOUBLY_LINKABLE [G]
 			other_count: INTEGER
@@ -709,84 +740,77 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 			prefix_values, transferred_values, suffix_values: like sequence
 			original_ownership, transferred_ownership: like owns
 		do
-			check split_here: True end
 			other.lemma_merge_model
-			if other.count_ > 0 then
-				check split_here: True end
-				lemma_merge_model
-				lemma_cells_distinct
-				other.lemma_cells_distinct
-				check split_here: True end
+			check split_here: True end
+			lemma_merge_model
+			lemma_cells_distinct
+			other.lemma_cells_distinct
+			check split_here: True end
 
-				other_first := other.first_cell
-				other_last := other.last_cell
-				if
-					not attached other_first or else
-					not attached other_last
-				then
-					check from_condition: False then end
-				end
-				other_count := other.count_
-				prefix := cells.front (index_)
-				transferred := other.cells
-				suffix := cells.tail (index_ + 1)
-				prefix_values := sequence.front (index_)
-				transferred_values := other.sequence
-				suffix_values := sequence.tail (index_ + 1)
-				original_ownership := owns
-				transferred_ownership := other.owns
-				check split_here: is_linked (prefix) and is_linked (suffix) end
-				prefix.lemma_concatenated_range (suffix)
-				check split_here: cells ~ prefix + suffix end
-				other.wipe_out
-				check split_here: ∀ x: transferred_ownership ¦ x.is_wrapped end
-
-				unwrap
-				check split_here: ∀ x: original_ownership ¦ x.is_wrapped end
-				if c = Void then
-					if attached first_cell as f then
-						other_last.connect_right (f)
-					else
-						last_cell := other_last
-					end
-					first_cell := other_first
-					check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
-				else
-					check index_ < cells.count implies c.right = cells [index_ + 1] end
-					if c.right = Void then
-						last_cell := other_last
-						c.connect_right (other_first)
-					else
-						c.insert_right (other_first, other_last)
-					end
-					check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
-				end
-				check split_here: True end
-				count_ := count_ + other_count
-				lemma_linked_concatenation (prefix, transferred)
-				lemma_linked_concatenation (prefix + transferred, suffix)
-				prefix.lemma_concatenated_range (transferred)
-				(prefix + transferred).lemma_concatenated_range (suffix)
-				check split_here: (prefix + transferred + suffix).range ~ original_ownership + transferred_ownership end
-				check split_here: ∀ i: 1 |..| prefix.count ¦ prefix_values [i] = prefix [i].item end
-				check split_here: ∀ i: 1 |..| transferred.count ¦ transferred_values [i] = transferred [i].item end
-				check split_here: ∀ i: 1 |..| suffix.count ¦ suffix_values [i] = suffix [i].item end
-				lemma_concatenated_values (prefix, transferred, prefix_values, transferred_values)
-				lemma_concatenated_values (prefix + transferred, suffix, prefix_values + transferred_values, suffix_values)
-				cells := prefix + transferred + suffix
-				sequence := prefix_values + transferred_values + suffix_values
-				check split_here: inv_only ("sequence_implementation") end
-				check split_here: inv_only ("cells_first") end
-				check split_here: inv_only ("cells_last") end
-				check split_here: ∀ x: cells.range ¦ x.is_wrapped end
-				check split_here: True end
-				wrap
-				check split_here: True end
-			else
-				check split_here: other.cells.is_empty and other.sequence.is_empty end
-				check split_here: cells ~ cells.front (index_) + cells.tail (index_ + 1) end
-				check split_here: sequence ~ sequence.front (index_) + sequence.tail (index_ + 1) end
+			other_first := other.first_cell
+			other_last := other.last_cell
+			if
+				not attached other_first or else
+				not attached other_last
+			then
+				check from_condition: False then end
 			end
+			other_count := other.count_
+			prefix := cells.front (index_)
+			transferred := other.cells
+			suffix := cells.tail (index_ + 1)
+			prefix_values := sequence.front (index_)
+			transferred_values := other.sequence
+			suffix_values := sequence.tail (index_ + 1)
+			original_ownership := owns
+			transferred_ownership := other.owns
+			check split_here: is_linked (prefix) and is_linked (suffix) end
+			prefix.lemma_concatenated_range (suffix)
+			check split_here: cells ~ prefix + suffix end
+			other.wipe_out
+			check split_here: ∀ x: transferred_ownership ¦ x.is_wrapped end
+
+			unwrap
+			check split_here: ∀ x: original_ownership ¦ x.is_wrapped end
+			if c = Void then
+				if attached first_cell as f then
+					other_last.connect_right (f)
+				else
+					last_cell := other_last
+				end
+				first_cell := other_first
+				check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
+			else
+				check index_ < cells.count implies c.right = cells [index_ + 1] end
+				if c.right = Void then
+					last_cell := other_last
+					c.connect_right (other_first)
+				else
+					c.insert_right (other_first, other_last)
+				end
+				check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
+			end
+			check split_here: True end
+			count_ := count_ + other_count
+			lemma_linked_concatenation (prefix, transferred)
+			lemma_linked_concatenation (prefix + transferred, suffix)
+			prefix.lemma_concatenated_range (transferred)
+			(prefix + transferred).lemma_concatenated_range (suffix)
+			check split_here: (prefix + transferred + suffix).range ~ original_ownership + transferred_ownership end
+			check split_here: ∀ i: 1 |..| prefix.count ¦ prefix_values [i] = prefix [i].item end
+			check split_here: ∀ i: 1 |..| transferred.count ¦ transferred_values [i] = transferred [i].item end
+			check split_here: ∀ i: 1 |..| suffix.count ¦ suffix_values [i] = suffix [i].item end
+			lemma_concatenated_values (prefix, transferred, prefix_values, transferred_values)
+			lemma_concatenated_values (prefix + transferred, suffix, prefix_values + transferred_values, suffix_values)
+			cells := prefix + transferred + suffix
+			sequence := prefix_values + transferred_values + suffix_values
+			check split_here: inv_only ("sequence_implementation") end
+			check split_here: inv_only ("cells_first") end
+			check split_here: inv_only ("cells_last") end
+			check split_here: ∀ x: cells.range ¦ x.is_wrapped end
+			check split_here: True end
+			wrap
+			check split_here: True end
 		ensure
 			wrapped: is_wrapped
 			other_wrapped: other.is_wrapped
@@ -923,24 +947,6 @@ feature {V_DOUBLY_LINKED_LIST, V_DOUBLY_LINKED_LIST_ITERATOR} -- Specificaton
 		do
 		ensure
 			combined_linked: is_linked (first_part + second_part)
-		end
-
-	lemma_concatenated_values (first_cells, second_cells: like cells; first_values, second_values: like sequence)
-			-- The values of two cell sequences are preserved when concatenated.
-		note
-			status: lemma
-		require
-			first_cells_exist: first_cells.non_void
-			second_cells_exist: second_cells.non_void
-			first_count: first_values.count = first_cells.count
-			second_count: second_values.count = second_cells.count
-			first_matches: ∀ i: 1 |..| first_cells.count ¦ first_values [i] = first_cells [i].item
-			second_matches: ∀ i: 1 |..| second_cells.count ¦ second_values [i] = second_cells [i].item
-		do
-		ensure
-			combined_count: (first_values + second_values).count = (first_cells + second_cells).count
-			combined_matches: ∀ i: 1 |..| (first_cells + second_cells).count ¦
-				(first_values + second_values) [i] = (first_cells + second_cells) [i].item
 		end
 
 invariant

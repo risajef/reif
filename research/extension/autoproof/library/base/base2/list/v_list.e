@@ -328,6 +328,24 @@ feature -- Specification
 			removed_all (s1 + s2, x) = removed_all (s1, x) + removed_all (s2, x)
 		end
 
+	lemma_concatenated_values (first_cells, second_cells: MML_SEQUENCE [V_CELL [G]]; first_values, second_values: like sequence)
+			-- The values of two cell sequences are preserved when concatenated.
+		note
+			status: lemma, static
+		require
+			first_cells_exist: first_cells.non_void
+			second_cells_exist: second_cells.non_void
+			first_count: first_values.count = first_cells.count
+			second_count: second_values.count = second_cells.count
+			first_matches: ∀ i: 1 |..| first_cells.count ¦ first_values [i] = first_cells [i].item
+			second_matches: ∀ i: 1 |..| second_cells.count ¦ second_values [i] = second_cells [i].item
+		do
+		ensure
+			combined_count: (first_values + second_values).count = (first_cells + second_cells).count
+			combined_matches: ∀ i: 1 |..| (first_cells + second_cells).count ¦
+				(first_values + second_values) [i] = (first_cells + second_cells) [i].item
+		end
+
 invariant
 	lower_definition: lower_ = 1
 	count_definition: count_ = sequence.count
