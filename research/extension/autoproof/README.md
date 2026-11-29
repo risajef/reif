@@ -70,6 +70,15 @@ that point. AutoProof still verifies the check itself and the surrounding code.
 check split_here: index_ = 0 end
 ```
 
+When AutoProof expands a statically known invariant at `wrap`, a routine note
+starts a separate split before each listed clause. Each clause still has to be
+proved.
+
+```eiffel
+note
+	split_invariants: "owns_definition", "cells_linked"
+```
+
 ## Proof status in EiffelStudio
 
 Use the feature or class context menu to start AutoProof. The AutoProof tool

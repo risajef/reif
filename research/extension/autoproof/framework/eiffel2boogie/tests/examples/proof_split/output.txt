@@ -12,3 +12,11 @@ PROOF_SPLIT.unproved_check
 Verification failed.
 
 Line: 19. Check split_here may be violated.
+======================================
+PROOF_SPLIT.proved_invariant
+Successfully verified.
+======================================
+PROOF_SPLIT.unproved_invariant
+Verification failed.
+
+Line: 36. Invariant nonnegative_value might not hold on call to {ANY}.wrap.

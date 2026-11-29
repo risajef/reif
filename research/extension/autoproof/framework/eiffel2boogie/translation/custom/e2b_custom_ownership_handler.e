@@ -273,6 +273,8 @@ feature -- Basic operations
 		local
 			l_type_translator: E2B_TYPE_TRANSLATOR
 			l_check: IV_EXPRESSION
+			l_split_tags: ARRAYED_LIST [READABLE_STRING_8]
+			l_split: IV_ASSERT
 		do
 				-- If processing a call to `wrap',
 				-- generate appropriate guarded assignments to implicit model queries and an invariant check
@@ -286,7 +288,14 @@ feature -- Basic operations
 						set_implicit_ghost (a_translator, a)
 					end
 
+					l_split_tags := a_translator.context_feature.note_values ("split_invariants")
+					l_split_tags.compare_objects
 					across l_type_translator.last_clauses as c loop
+						if not l_split_tags.is_empty and then attached c.node_info.tag as l_tag and then l_split_tags.has (l_tag) then
+							create l_split.make (factory.true_)
+							l_split.set_attribute_string (":split_here")
+							a_translator.side_effect.extend (l_split)
+						end
 						c.node_info.set_line (a_translator.context_line_number)
 						c.node_info.set_attribute ("cid", a_feature.written_class.class_id.out)
 						c.node_info.set_attribute ("rid", a_feature.rout_id_set.first.out)
