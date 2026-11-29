@@ -235,10 +235,12 @@ feature -- Removal
 			check lock.inv_only ("owns_definition", "equivalence_definition", "hash_definition") end
 			idx := index (k)
 			i_ := remove_equal (buckets [idx], k)
+			check split_here: True end
 			count_ := count_ - 1
 			k.lemma_transitive (domain_item (k), create {MML_SET [K]}.singleton (buckets_ [idx] [i_]))
 			map := map.removed (buckets_ [idx] [i_])
 			buckets_ := buckets_.replaced_at (idx, buckets_ [idx].removed_at (i_))
+			check split_here: True end
 			wrap
 			auto_resize (count_)
 		end
