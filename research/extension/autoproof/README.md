@@ -82,6 +82,20 @@ located in `research/extension/autoproof/framework/eiffel2boogie/tests`.
 Check that [directory's README](/research/extension/autoproof/framework/eiffel2boogie/tests/README.md)
 for details on how to write and run tests.
 
+### Base2 verification
+
+Use the `base2` scope to check all 49 annotated Base2 classes without
+expected-failure exemptions. Run it from a scratch directory with the absolute
+paths to the repository and built AutoProof batch compiler.
+
+```sh
+bash "$repo/research/verify_autoproof_base.sh" "$ecb" \
+  "$repo/research/extension/autoproof/library/base" "$PWD/base2-report.md" base2
+```
+
+The runner checks the targeted regression proofs first, then gives each class
+up to 120 seconds and records both AutoProof and Boogie output.
+
 ## Tests
 There are automated tests for AutoProof
 located in `research/extension/autoproof/framework/eiffel2boogie/tests`.

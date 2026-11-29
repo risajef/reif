@@ -5,6 +5,12 @@ shopt -s globstar nullglob
 ap_exe=${1:?Path to the AutoProof compiler}
 base_dir=${2:?Path to AutoProof base}
 summary=${3:?Path to job summary}
+scope=${4:-all}
+case "$scope" in
+    all) class_root="$base_dir" ;;
+    base2) class_root="$base_dir/base2" ;;
+    *) printf 'Unknown verification scope: %s\n' "$scope" >&2; exit 2 ;;
+esac
 config="$base_dir/base-scoop-safe.ecf"
 project="$PWD/base-verification"
 logs="$project/logs"
@@ -13,8 +19,6 @@ mkdir -p "$logs"
 
 legacy_names=(
   v_array.e
-  v_array2.e
-  v_container.e
   v_arrayed_list_iterator.e
   v_doubly_linked_list_iterator.e
   v_linked_list_iterator.e
@@ -43,6 +47,9 @@ legacy_names=(
   mml_relation.e
   mml_sequence.e
 )
+if [[ $scope == base2 ]]; then
+    legacy_names=()
+fi
 
 "$ap_exe" -batch -config "$config" -project_path "$project" > "$logs/compile.log" 2>&1 || {
     cat "$logs/compile.log"
@@ -83,7 +90,7 @@ total=0 verified=0 legacy_failures=0 failures=0
     echo '| --- | --- | --- |'
 } >> "$summary"
 
-for class_file in "$base_dir"/**/*.e; do
+for class_file in "$class_root"/**/*.e; do
     ((total += 1))
     class_name=${class_file##*/}
     log_name=${class_file#"$base_dir/"}
@@ -92,7 +99,7 @@ for class_file in "$base_dir"/**/*.e; do
     rm -f -- "$proofs"/*
     started=$SECONDS
     status=0
-    timeout --kill-after=5s 120s "$ap_exe" -config "$config" -project_path "$project" \
+    timeout --kill-after=5s 120s "$ap_exe" -batch -config "$config" -project_path "$project" \
         -autoproof "$class_file" > "$log" 2>&1 || status=$?
     is_legacy=false
     for name in "${legacy_names[@]}"; do
