@@ -45,8 +45,6 @@ proofs="$project/EIFGENs/base-safe-scoop/Proofs"
 mkdir -p "$project" "$logs"
 
 legacy_names=(
-  v_doubly_linked_list.e
-  v_linked_list.e
   any.e
   arguments.e
   arguments_32.e
