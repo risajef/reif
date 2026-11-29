@@ -185,6 +185,10 @@ axiom (forall<T> source, target: Seq T, i: int ::
 // Sequence with the last element removed
 function Seq#ButLast<T>(q: Seq T): Seq T
 { Seq#Take(q, Seq#Length(q) - 1) } 
+axiom (forall<T> q: Seq T, i: int ::
+  { Seq#Item(Seq#ButLast(q), i) }
+  1 <= i && i < Seq#Length(q)
+  ==> Seq#Item(Seq#ButLast(q), i) == Seq#Item(q, i));
 axiom (forall<T> left, right: Seq T ::
   { Seq#ButLast(Seq#Concat(left, right)) }
   0 < Seq#Length(right)

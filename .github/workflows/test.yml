@@ -143,6 +143,7 @@ jobs:
               "empty_removal_probe": "error",
               "singleton_removal_probe": "error",
               "valid_removal_length": "verified",
+              "nested_prefix_preserves_items": "verified",
               "type_partial_order": "verified",
               "inheritance_and_attachment": "verified",
               "reverse_conformance_probe": "error",
@@ -157,7 +158,7 @@ jobs:
           }
           pattern = r"^Verifying (\w+) \.\.\.[^\S\n]*\n(?:\[TRACE\][^\n]*\n)*\s*\[[^\n]+\]\s+(\w+)\s*$"
           outcomes = dict(re.findall(pattern, log, re.M))
-          if outcomes != expected or not re.search(r"^Boogie program verifier finished with 7 verified, 7 errors$", log, re.M):
+          if outcomes != expected or not re.search(r"^Boogie program verifier finished with 8 verified, 7 errors$", log, re.M):
               raise SystemExit(f"Unexpected theory proof outcomes: {outcomes}")
           model = Path("theory.model").read_text().splitlines()
           if model.count("*** MODEL") != 7 or model.count("*** END_MODEL") != 7:

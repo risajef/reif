@@ -26,3 +26,10 @@ procedure valid_removal_length(s: Seq int, i: int)
 {
   assert Seq#Length(Seq#RemovedAt(s, i)) == Seq#Length(s) - 1;
 }
+
+procedure nested_prefix_preserves_items(s: Seq (Seq int))
+  requires Seq#Length(s) > 0;
+{
+  assert (forall i: int :: 1 <= i && i < Seq#Length(s)
+    ==> Seq#Equal(Seq#Item(Seq#ButLast(s), i), Seq#Item(s, i)));
+}
