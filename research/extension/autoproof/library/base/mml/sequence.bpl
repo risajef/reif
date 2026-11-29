@@ -203,6 +203,11 @@ axiom (forall<T> q: Seq T :: { Seq#Tail(q, 1) } Seq#Tail(q, 1) == q);
 // Subsequence from lower to upper
 function Seq#Interval<T>(q: Seq T, lower: int, upper: int): Seq T
 { Seq#Tail(Seq#Front(q, upper), lower) }
+axiom (forall<T> q: Seq T, lo: int, hi: int, v: T ::
+  { Seq#Has(Seq#Interval(q, lo, hi), v) }
+  Seq#Has(Seq#Interval(q, lo, hi), v) <==>
+    (exists i: int :: { Seq#Item(q, i) }
+      1 <= i && lo <= i && i <= hi && i <= Seq#Length(q) && Seq#Item(q, i) == v));
 
 // Sequence with element at position i removed
 // function {: inline } Seq#RemovedAt<T>(q: Seq T, i: int): Seq T
