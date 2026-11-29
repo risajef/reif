@@ -621,6 +621,8 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 
 	merge_after (other: V_LINKED_LIST [G]; c: detachable V_LINKABLE [G]; index_: INTEGER)
 			-- Merge `other' into `Current' after cell `c'. If `c' is `Void', merge to the front.
+		note
+			split_invariants: "not_observer", "cells_domain", "sequence_implementation", "cells_linked", "cells_first", "cells_last", "A2"
 		require
 			valid_index: 0 <= index_ and index_ <= cells.count
 			c_void_if_before: (index_ = 0) = (c = Void)
@@ -633,12 +635,15 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 		local
 			other_first, other_last: V_LINKABLE [G]
 			other_count: INTEGER
+			prefix, transferred, suffix: like cells
 		do
-			check other.inv_only ("count_definition", "cells_domain", "first_cell_empty", "owns_definition", "cells_first", "cells_last") end
+			check split_here: other.inv_only ("count_definition", "cells_domain", "first_cell_empty", "owns_definition", "cells_first", "cells_last") end
 			other_count := other.count_
 			if other_count > 0 then
 				lemma_cells_distinct
 				other.lemma_cells_distinct
+				check split_here: inv_only ("cells_domain", "cells_exist", "cells_linked", "sequence_implementation") end
+				check split_here: other.inv_only ("cells_exist", "cells_linked", "sequence_implementation") end
 
 				other_first := other.first_cell
 				other_last := other.last_cell
@@ -648,9 +653,15 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 				then
 					check from_condition: False then end
 				end
+				prefix := cells.front (index_)
+				transferred := other.cells
+				suffix := cells.tail (index_ + 1)
+				check split_here: is_linked (prefix) and is_linked (suffix) end
 				other.wipe_out
+				check split_here: ∀ x: transferred.range ¦ x.is_wrapped end
 
 				unwrap
+				check split_here: ∀ x: cells.range ¦ x.is_wrapped end
 				if c = Void then
 					if attached first_cell as f then
 						other_last.put_right (f)
@@ -667,10 +678,21 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 					end
 					c.put_right (other_first)
 				end
+				check split_here: True end
 				count_ := count_ + other_count
-				cells := cells.front (index_) + other.cells.old_ + cells.tail (index_ + 1)
+				lemma_linked_concatenation (prefix, transferred)
+				lemma_linked_concatenation (prefix + transferred, suffix)
+				prefix.lemma_concatenated_range (transferred)
+				(prefix + transferred).lemma_concatenated_range (suffix)
+				check split_here: ∀ i: 1 |..| prefix.count ¦ sequence.old_ [i] = prefix [i].item end
+				check split_here: ∀ i: 1 |..| transferred.count ¦ other.sequence.old_ [i] = transferred [i].item end
+				check split_here: ∀ i: 1 |..| suffix.count ¦ sequence.old_ [index_ + i] = suffix [i].item end
+				cells := prefix + transferred + suffix
 				sequence := sequence.front (index_) + other.sequence.old_ + sequence.tail (index_ + 1)
+				check split_here: ∀ x: cells.range ¦ x.is_wrapped end
+				check split_here: True end
 				wrap
+				check split_here: True end
 			end
 		ensure
 			wrapped: is_wrapped
@@ -737,6 +759,22 @@ feature {V_CONTAINER, V_ITERATOR} -- Specificaton
 			reads_field ("right", cs.front (cs.count - 1))
 		do
 			Result := ∀ i: 1 |..| (cs.count - 1) ¦ cs [i].right = cs [i + 1]
+		end
+
+	lemma_linked_concatenation (first_part, second_part: like cells)
+			-- Joined segments form a linked sequence.
+		note
+			status: lemma
+		require
+			first_cells_exist: first_part.non_void
+			second_cells_exist: second_part.non_void
+			first_linked: is_linked (first_part)
+			second_linked: is_linked (second_part)
+			adjacent: not first_part.is_empty and not second_part.is_empty implies
+				first_part.last.right = second_part.first
+		do
+		ensure
+			combined_linked: is_linked (first_part + second_part)
 		end
 
 invariant
