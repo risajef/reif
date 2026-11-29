@@ -279,11 +279,13 @@ feature -- Extension
 			else
 				last_cell := cell
 			end
+			check split_here: cell.right = first_cell end
 			first_cell := cell
 			count_ := count_ + 1
 
 			cells := cells.prepended (cell)
 			sequence := sequence.prepended (v)
+			check split_here: cells.but_first ~ cells.old_ end
 		ensure then
 			cells_preserved: old cells ~ cells.but_first
 		end
