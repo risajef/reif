@@ -239,23 +239,38 @@ feature -- Comparison
 feature -- Cursor movement
 
 	search_key (k: K)
-			-- Move to an element equivalent to `v'.
-			-- If `v' does not appear, go after.
+			-- Move to an element with a key equivalent to `k'.
+			-- If `k' does not appear, go after.
 			-- (Use object equality.)
+		note
+			explicit: wrapping
 		local
 			c: V_LINKABLE [MML_PAIR [K, V]]
+			bucket: INTEGER
 		do
+			check inv end
 			check target.inv_only ("items_locked", "locked_non_void", "locked_definition", "buckets_non_empty", "buckets_lower", "buckets_count", "lists_definition",
 						"owns_definition", "list_observers_same", "domain_not_too_small", "lists_counts", "buckets_content", "no_duplicates", "valid_buckets") end
 			check target.lock.inv end
-			bucket_index := target.index (k)
-			c := target.cell_equal (target.buckets [bucket_index], k)
-			check ∀ j: 1 |..| target.buckets_ [bucket_index].count ¦ (target.buckets_ [bucket_index]) [j] =
-							target.lists [bucket_index].sequence [j].left end
+			bucket := target.index (k)
+			check split_here: 1 <= bucket and bucket <= target.lists.count end
+			c := target.cell_for_key_at (k, bucket)
+			check split_here: True end
 			if c = Void then
+				check not target.domain_has (k) end
+				unwrap
 				bucket_index := target.capacity + 1
-				index_ := concat (target.buckets_).count + 1
+				index_ := sequence.count + 1
+				check split_here: True end
+				wrap
+				check split_here: True end
+				check target.inv_only ("lock_exists", "locked_definition", "locked_non_void") end
+				check split_here: not target.domain_has (k) end
+				check split_here: index_ = sequence.count + 1 end
 			else
+				check split_here: c.item.left = target.domain_item (k) end
+				unwrap
+				bucket_index := bucket
 				check list_iterator.inv_only ("subjects_definition", "A2", "default_owns") end
 				check target.buckets [bucket_index].inv_only ("cells_domain", "owns_definition", "sequence_implementation") end
 				list_iterator.switch_target (target.buckets [bucket_index])
@@ -263,8 +278,23 @@ feature -- Cursor movement
 				check list_iterator.inv_only ("sequence_definition") end
 				index_ := concat (target.buckets_.front (bucket_index - 1)).count + list_iterator.index_
 				lemma_single_out (target.buckets_, bucket_index)
-				k.lemma_transitive (sequence [index_], create {MML_SET [K]}.singleton (target.domain_item (k)))
+				check split_here: sequence [index_] = c.item.left end
+				check split_here: inv_only ("bucket_index_in_bounds", "target_is_bucket", "target_which_bucket",
+					"list_iterator_not_off", "index_not_off") end
+				check split_here: True end
+				wrap
+				check split_here: True end
+				check target.inv_only ("lock_exists", "locked_definition", "locked_non_void") end
+				check split_here: sequence.domain [index_] end
+				check split_here: sequence [index_] = c.item.left end
+				check split_here: target.domain_has (k) end
+				check split_here: target.inv_only ("items_locked", "no_duplicates") end
+				check split_here: target.lock.inv_only ("equivalence_definition") end
+				check split_here: target.map.domain [c.item.left] and k.is_model_equal (c.item.left) end
+				k.lemma_transitive (c.item.left, create {MML_SET [K]}.singleton (target.domain_item (k)))
+				check split_here: c.item.left = target.domain_item (k) end
 			end
+			check split_here: True end
 		end
 
 	start
