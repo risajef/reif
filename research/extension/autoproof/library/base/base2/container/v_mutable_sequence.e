@@ -59,7 +59,15 @@ feature -- Replacement
 			put (item (i2), i1)
 			put (v, i2)
 		ensure
-			sequence_effect: sequence ~ old sequence.replaced_at (idx (i1), sequence [idx (i2)]).replaced_at (idx (i2), sequence [idx (i1)])
+			length_preserved: sequence.count = old sequence.count
+			sequence_effect: ∀ j: 1 |..| sequence.count ¦
+				sequence [j] = if j = idx (i1) then
+					(old sequence) [idx (i2)]
+				elseif j = idx (i2) then
+					(old sequence) [idx (i1)]
+				else
+					(old sequence) [j]
+				end
 			modify_model ("sequence", Current)
 		end
 

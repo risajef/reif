@@ -71,6 +71,8 @@ proved_features=(
   V_DOUBLY_LINKABLE.remove_right
   V_INTEGER_INTERVAL.make
   V_INTEGER_INTERVAL.count
+  V_MUTABLE_SEQUENCE.swap
+  V_MUTABLE_SEQUENCE.reverse
 )
 for feature in "${proved_features[@]}"; do
     log="$logs/$feature.log"
