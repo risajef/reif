@@ -7,7 +7,7 @@ base_dir=${2:?Path to AutoProof base}
 summary=${3:?Path to job summary}
 scope=${4:-all}
 # AP_CLASS_TIMEOUT_SECONDS sets the wall-clock budget for each class or focused check.
-# AP_SOLVER_TIMEOUT_SECONDS sets Boogie's per-procedure budget.
+# AP_SOLVER_TIMEOUT_SECONDS sets Boogie's budget for each verification condition or split.
 # AP_FORKED_WORKERS enables separate feature verification with that many Boogie processes.
 class_timeout=${AP_CLASS_TIMEOUT_SECONDS:-120}
 solver_timeout=${AP_SOLVER_TIMEOUT_SECONDS:-}
@@ -138,7 +138,7 @@ total=0 verified=0 legacy_failures=0 failures=0
     echo
     printf 'Time budget is %s seconds per class or focused check.\n' "$class_timeout"
     if [[ -n $solver_timeout ]]; then
-        printf 'Boogie has %s seconds per procedure.\n' "$solver_timeout"
+        printf 'Boogie has %s seconds per verification condition or split.\n' "$solver_timeout"
     fi
     if [[ -n $forked_workers ]]; then
         printf 'AutoProof verifies features separately with up to %s Boogie processes.\n' "$forked_workers"
@@ -195,6 +195,10 @@ for class_file in "$class_root"/**/*.e; do
     if [[ -r "$proofs/output0.txt" ]]; then
         cp -- "$proofs/output0.txt" "${log%.log}.boogie.log"
     fi
+    for solver_log in "$proofs"/output[1-9]*.txt; do
+        solver_output=${solver_log##*/}
+        cp -- "$solver_log" "${log%.log}.boogie.${solver_output%.txt}.log"
+    done
     printf '| %s | %s | %s |\n' "$class_name" "$outcome" "$((SECONDS - started))" >> "$summary"
     printf '%s: %s\n' "$class_name" "$outcome"
 done
