@@ -113,7 +113,7 @@ bash "$repo/research/verify_autoproof_base.sh" "$ecb" \
 
 The Base2 profile gives each class or focused proof up to 1,800 seconds. It
 uses one Boogie process at a time and gives each verification condition or
-split up to 150 seconds. The runner records both AutoProof and Boogie output.
+split up to 240 seconds. The runner records both AutoProof and Boogie output.
 Use Boogie 3.5.8 and Z3 4.11.2 to reproduce the CI solver setup. The variables
 `AP_CLASS_TIMEOUT_SECONDS`, `AP_SOLVER_TIMEOUT_SECONDS`, and `AP_FORKED_WORKERS`
 override the budgets and the number of Boogie processes.

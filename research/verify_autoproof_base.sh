@@ -13,7 +13,7 @@ class_timeout=${AP_CLASS_TIMEOUT_SECONDS:-120}
 solver_timeout=${AP_SOLVER_TIMEOUT_SECONDS:-}
 forked_workers=${AP_FORKED_WORKERS:-}
 base2_class_timeout=${AP_CLASS_TIMEOUT_SECONDS:-1800}
-base2_solver_timeout=${AP_SOLVER_TIMEOUT_SECONDS:-150}
+base2_solver_timeout=${AP_SOLVER_TIMEOUT_SECONDS:-240}
 base2_forked_workers=${AP_FORKED_WORKERS:-1}
 case "$scope" in
     all) class_root="$base_dir" ;;
