@@ -35,7 +35,6 @@ legacy_names=(
   v_linked_list_iterator.e
   v_hash_table_iterator.e
   v_iterator.e
-  v_arrayed_list.e
   v_doubly_linked_list.e
   v_linked_list.e
   v_hash_table.e
