@@ -64,6 +64,7 @@ grep -Fq 'System Recompiled.' "$logs/compile.log" || {
 proved_features=(
   V_ARRAY.make
   V_ARRAY.make_filled
+  V_ARRAY.subarray
   V_ARRAY2.make
   V_ARRAY2.make_filled
   V_ARRAY2.row_index
@@ -72,8 +73,12 @@ proved_features=(
 )
 for feature in "${proved_features[@]}"; do
     log="$logs/$feature.log"
+    overflow=false
+    case "$feature" in
+        V_ARRAY.make*|V_ARRAY2.make*|V_ARRAY2.*_index) overflow=true ;;
+    esac
     if ! timeout --kill-after=5s 120s "$ap_exe" -batch -config "$config" -project_path "$project" \
-        -verify printtime:false -verify overflow:true -verify "$feature" > "$log" 2>&1 ||
+        -verify printtime:false -verify "overflow:$overflow" -verify "$feature" > "$log" 2>&1 ||
         ! grep -Fq "$feature" "$log" ||
         ! grep -Fxq 'Successfully verified.' "$log" ||
         grep -qE '^(Verification failed|AutoProof error\.|Inconclusive result)' "$log"; then

@@ -120,9 +120,12 @@ feature -- Access
 			u_not_too_large: u <= upper_
 			l_not_too_large: l <= u + 1
 		do
+			check inv; area.inv end
+			check range_fits: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value end
 			create Result.make (l, u)
 			check Result.inv end
 			Result.copy_range (Current, l, u, Result.lower)
+			check same_length: Result.sequence.count = sequence.interval (idx (l), idx (u)).count end
 			check ∀ i: 1 |..| Result.sequence.count ¦ Result.sequence [i] = sequence [i - 1 + idx (l)] end
 		ensure
 			result_wrapped: Result.is_wrapped

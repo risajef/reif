@@ -208,6 +208,10 @@ axiom (forall<T> q: Seq T, lo: int, hi: int, v: T ::
   Seq#Has(Seq#Interval(q, lo, hi), v) <==>
     (exists i: int :: { Seq#Item(q, i) }
       1 <= i && lo <= i && i <= hi && i <= Seq#Length(q) && Seq#Item(q, i) == v));
+axiom (forall<T> q: Seq T, lo: int, hi: int, j: int ::
+  { Seq#Item(Seq#Interval(q, lo, hi), j) }
+  1 <= j && j <= Seq#Length(Seq#Interval(q, lo, hi))
+  ==> Seq#Item(Seq#Interval(q, lo, hi), j) == Seq#Item(q, (if 1 <= lo then lo else 1) + j - 1));
 
 // Sequence with element at position i removed
 // function {: inline } Seq#RemovedAt<T>(q: Seq T, i: int): Seq T
