@@ -285,7 +285,7 @@ feature -- Status report
 		do
 			position := substring_index (other, 1)
 			Result := position /= 0
-			if Result and not other.sequence.is_empty then
+			if Result and not other.is_empty then
 				check sequence.interval (position, position - 1 + other.sequence.count) = other.sequence end
 			end
 		ensure
@@ -328,7 +328,7 @@ feature -- Status report
 						Result := candidate
 					else
 						check sequence.interval (candidate, candidate - 1 + other_count) /= other.sequence end
-						lemma_extend_search (sequence, other.sequence, start_index, candidate)
+						lemma_extend_search (other, start_index, candidate)
 						last_miss := candidate
 					end
 				variant
@@ -345,8 +345,10 @@ feature -- Status report
 			match: not other.sequence.is_empty and Result /= 0 implies
 				start_index <= Result and Result <= sequence.count - other.sequence.count + 1 and
 				sequence.interval (Result, Result - 1 + other.sequence.count) = other.sequence
-			first_match: not other.sequence.is_empty implies missed_in (sequence, other.sequence, start_index,
-				if Result = 0 then sequence.count - other.sequence.count + 1 else Result - 1 end)
+			no_match: not other.sequence.is_empty and Result = 0 implies
+				missed_in (sequence, other.sequence, start_index, sequence.count - other.sequence.count + 1)
+			first_match: not other.sequence.is_empty and Result /= 0 implies
+				missed_in (sequence, other.sequence, start_index, Result - 1)
 		end
 
 feature {NONE} -- Matching
@@ -361,17 +363,18 @@ feature {NONE} -- Matching
 			Result := ∀ i: lower |..| upper ¦ source.interval (i, i - 1 + pattern.count) /= pattern
 		end
 
-	lemma_extend_search (source, pattern: like sequence; lower, candidate: INTEGER)
+	lemma_extend_search (other: V_STRING; lower, candidate: INTEGER)
 			-- Extend the range of unsuccessful positions by one.
 		note
-			status: lemma, static
+			status: lemma
 		require
+			reads (Current, other)
 			valid_bounds: lower <= candidate
-			earlier_misses: missed_in (source, pattern, lower, candidate - 1)
-			candidate_misses: source.interval (candidate, candidate - 1 + pattern.count) /= pattern
+			earlier_misses: missed_in (sequence, other.sequence, lower, candidate - 1)
+			candidate_misses: sequence.interval (candidate, candidate - 1 + other.sequence.count) /= other.sequence
 		do
 		ensure
-			extended_misses: missed_in (source, pattern, lower, candidate)
+			extended_misses: missed_in (sequence, other.sequence, lower, candidate)
 		end
 
 	folded_code (a_code: INTEGER): INTEGER
