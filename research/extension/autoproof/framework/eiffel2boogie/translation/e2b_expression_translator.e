@@ -811,7 +811,7 @@ feature -- Visitors
 					process_attribute_call (l_feature)
 				elseif l_feature.is_constant then
 					check
-						from_condition: attached {CONSTANT_I} l_feature as l_constant
+						from_condition: attached {CONSTANT_I} l_feature.c_feature as l_constant
 					then
 						process_constant_call (l_constant)
 					end

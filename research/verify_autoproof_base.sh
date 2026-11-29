@@ -30,7 +30,6 @@ legacy_names=(
   v_list.e
   v_hash_table.e
   v_lock_string.e
-  v_locker_string.e
   any.e
   arguments.e
   arguments_32.e
