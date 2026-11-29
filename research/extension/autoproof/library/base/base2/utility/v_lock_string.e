@@ -13,6 +13,26 @@
 class
 	V_LOCK_STRING
 
+inherit
+	ANY
+		redefine
+			default_create
+		end
+
+feature {NONE} -- Initialization
+
+	default_create
+			-- Start with no locked items and no cached equivalences.
+		note
+			status: creator
+		do
+			create locked
+			create equivalence
+		ensure then
+			no_locked_items: locked.is_empty
+			no_equivalences: equivalence.is_empty
+		end
+
 feature -- Access
 
 	locked: MML_SET [V_STRING]
@@ -206,12 +226,12 @@ feature -- {NONE} -- Implementation
 			modify_field ("equivalence", Current)
 		end
 
--- invariant
-	-- locked_non_void: locked.non_void
-	-- owns_definition: ∀ x: locked ¦ owns [x] and x.subjects <= owns
-	-- equivalence_definition: ∀ x: locked ¦ ∀ y: locked ¦ equivalence [x, y] = x.is_model_equal (y)
-	-- default_subjects: subjects ~ create {MML_SET [ANY]}
-	-- observrs_are_lockers: ∀ o: observers ¦ attached {V_LOCKER_STRING} o
+invariant
+	locked_non_void: locked.non_void
+	owns_definition: ∀ x: locked ¦ owns [x] and x.subjects <= owns
+	equivalence_definition: ∀ x: locked ¦ ∀ y: locked ¦ equivalence [x, y] = x.is_model_equal (y)
+	default_subjects: subjects ~ create {MML_SET [ANY]}
+	observrs_are_lockers: ∀ o: observers ¦ attached {V_LOCKER_STRING} o
 
 note
 	copyright: "Copyright (c) 1984-2021, Eiffel Software and others"

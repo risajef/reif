@@ -29,7 +29,6 @@ legacy_names=(
   v_linked_list.e
   v_list.e
   v_hash_table.e
-  v_lock_string.e
   any.e
   arguments.e
   arguments_32.e
