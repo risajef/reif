@@ -41,12 +41,14 @@ feature {NONE} -- Initialization
 			t.lemma_lists_domain (1)
 			bucket_observers := t.lists [1].observers
 			list_iterator := t.buckets [1].new_cursor
+			check split_here: True end
 			register_bucket_observers (t, list_iterator, bucket_observers)
 			check shared_bucket_observers: t.inv_only ("list_observers_same") end
 			t.wrap
 
 			bucket_index := 0
 			index_ := 0
+			check split_here: True end
 			lemma_content (target.buckets_, target.map)
 			wrap
 		ensure
