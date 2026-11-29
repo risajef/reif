@@ -116,6 +116,7 @@ proved_features=(
   V_MUTABLE_SEQUENCE.reverse
   V_SPECIAL.copy_data
 )
+focused_failures=0
 for feature in "${proved_features[@]}"; do
     log="$logs/$feature.log"
     overflow=false
@@ -127,8 +128,8 @@ for feature in "${proved_features[@]}"; do
         ! grep -Fq "$feature" "$log" ||
         ! grep -Fxq 'Successfully verified.' "$log" ||
         grep -qE '^(Verification failed|AutoProof error\.|Inconclusive result)' "$log"; then
+        ((focused_failures += 1))
         cat "$log"
-        exit 1
     fi
 done
 
@@ -143,6 +144,7 @@ total=0 verified=0 legacy_failures=0 failures=0
     if [[ -n $forked_workers ]]; then
         printf 'AutoProof verifies features separately with up to %s Boogie processes.\n' "$forked_workers"
     fi
+    printf 'Focused checks: %s. Failed: %s.\n' "${#proved_features[@]}" "$focused_failures"
     echo
     echo '| Class | Outcome | Time (s) |'
     echo '| --- | --- | --- |'
@@ -205,4 +207,4 @@ done
 
 printf '\nTotal: %s. Verified: %s. Known failures: %s. Unexpected outcomes: %s.\n' \
     "$total" "$verified" "$legacy_failures" "$failures" | tee -a "$summary"
-(( total > 0 && failures == 0 ))
+(( total > 0 && failures == 0 && focused_failures == 0 ))
