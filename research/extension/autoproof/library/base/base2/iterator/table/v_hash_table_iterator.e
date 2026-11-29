@@ -372,6 +372,8 @@ feature -- Cursor movement
 			check target.inv end
 			bucket_index := target.capacity + 1
 			index_ := sequence.count + 1
+		ensure then
+			target_preserved: target = old target
 		end
 
 feature -- Replacement
