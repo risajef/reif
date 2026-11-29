@@ -36,6 +36,7 @@ feature {NONE} -- Initialization
 			status: creator
 		require
 			valid_dimensions: (n = 0 and m = 0) or (n > 0 and m > 0)
+			representable_count: n.to_integer_64 * m.to_integer_64 <= {INTEGER}.max_value
 		do
 			row_count := n
 			column_count := m
@@ -54,6 +55,7 @@ feature {NONE} -- Initialization
 			status: creator
 		require
 			valid_dimensions: (n = 0 and m = 0) or (n > 0 and m > 0)
+			representable_count: n.to_integer_64 * m.to_integer_64 <= {INTEGER}.max_value
 		do
 			row_count := n
 			column_count := m

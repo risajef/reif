@@ -35,7 +35,8 @@ feature {NONE} -- Initialization
 		note
 			status: creator
 		require
-			valid_indexes: l <= u + 1
+			valid_indexes: l.to_integer_64 <= u.to_integer_64 + 1
+			representable_count: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value
 		do
 			if l <= u then
 				lower := l
@@ -57,7 +58,8 @@ feature {NONE} -- Initialization
 		note
 			status: creator
 		require
-			valid_indexes: l <= u + 1
+			valid_indexes: l.to_integer_64 <= u.to_integer_64 + 1
+			representable_count: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value
 		do
 			if l <= u then
 				lower := l
