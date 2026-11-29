@@ -409,8 +409,8 @@ feature -- Removal
 			end
 			count_ := count_ - 1
 
-			cells := cells.but_first
-			sequence := sequence.but_first
+			cells := cells.removed_at (1)
+			sequence := sequence.removed_at (1)
 		ensure then
 			cells_preserved: cells ~ old cells.but_first
 		end

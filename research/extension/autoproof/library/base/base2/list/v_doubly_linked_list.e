@@ -420,8 +420,8 @@ feature -- Removal
 			end
 			count_ := count_ - 1
 
-			cells := cells.but_first
-			sequence := sequence.but_first
+			cells := cells.removed_at (1)
+			sequence := sequence.removed_at (1)
 			wrap
 		ensure then
 			cells_preserved: cells ~ old cells.but_first
@@ -454,8 +454,8 @@ feature -- Removal
 			end
 			count_ := count_ - 1
 
-			cells := cells.but_last
-			sequence := sequence.but_last
+			cells := cells.removed_at (cells.count)
+			sequence := sequence.removed_at (sequence.count)
 			wrap
 		ensure then
 			cells_preserved: cells ~ old cells.but_last
