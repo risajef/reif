@@ -102,8 +102,12 @@ bash "$repo/research/verify_autoproof_base.sh" "$ecb" \
   "$repo/research/extension/autoproof/library/base" "$PWD/base2-report.md" base2
 ```
 
-The runner checks the targeted regression proofs first, then gives each class
-up to 120 seconds and records both AutoProof and Boogie output.
+The Base2 profile gives each class or focused proof up to 1,200 seconds. It
+uses one Boogie process at a time and gives each verification condition or
+split up to 150 seconds. The runner records both AutoProof and Boogie output.
+Use Boogie 3.5.8 and Z3 4.11.2 to reproduce the CI solver setup. The variables
+`AP_CLASS_TIMEOUT_SECONDS`, `AP_SOLVER_TIMEOUT_SECONDS`, and `AP_FORKED_WORKERS`
+override the budgets and the number of Boogie processes.
 
 ## Tests
 There are automated tests for AutoProof

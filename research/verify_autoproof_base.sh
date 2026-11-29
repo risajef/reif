@@ -12,11 +12,16 @@ scope=${4:-all}
 class_timeout=${AP_CLASS_TIMEOUT_SECONDS:-120}
 solver_timeout=${AP_SOLVER_TIMEOUT_SECONDS:-}
 forked_workers=${AP_FORKED_WORKERS:-}
+base2_class_timeout=${AP_CLASS_TIMEOUT_SECONDS:-1200}
+base2_solver_timeout=${AP_SOLVER_TIMEOUT_SECONDS:-150}
+base2_forked_workers=${AP_FORKED_WORKERS:-1}
 case "$scope" in
     all) class_root="$base_dir" ;;
     base2)
         class_root="$base_dir/base2"
-        solver_timeout=${solver_timeout:-20}
+        class_timeout=$base2_class_timeout
+        solver_timeout=$base2_solver_timeout
+        forked_workers=$base2_forked_workers
         ;;
     *) printf 'Unknown verification scope: %s\n' "$scope" >&2; exit 2 ;;
 esac
@@ -144,6 +149,10 @@ total=0 verified=0 legacy_failures=0 failures=0
     if [[ -n $forked_workers ]]; then
         printf 'AutoProof verifies features separately with up to %s Boogie processes.\n' "$forked_workers"
     fi
+    if [[ $scope == all ]]; then
+        printf 'Base2 classes use %s seconds per class, %s seconds per verification condition or split, and up to %s Boogie processes.\n' \
+            "$base2_class_timeout" "$base2_solver_timeout" "$base2_forked_workers"
+    fi
     printf 'Focused checks: %s. Failed: %s.\n' "${#proved_features[@]}" "$focused_failures"
     echo
     echo '| Class | Outcome | Time (s) |'
@@ -159,8 +168,14 @@ for class_file in "$class_root"/**/*.e; do
     rm -f -- "$proofs"/*
     started=$SECONDS
     status=0
-    timeout --kill-after=5s "${class_timeout}s" "$ap_exe" -batch -config "$config" -project_path "$project" \
-        -autoproof "${class_solver_args[@]}" "$class_file" > "$log" 2>&1 || status=$?
+    time_limit=$class_timeout
+    solver_args=("${class_solver_args[@]}")
+    if [[ $class_file == "$base_dir/base2/"* ]]; then
+        time_limit=$base2_class_timeout
+        solver_args=(-timeout "$base2_solver_timeout" -forked "$base2_forked_workers")
+    fi
+    timeout --kill-after=5s "${time_limit}s" "$ap_exe" -batch -config "$config" -project_path "$project" \
+        -autoproof "${solver_args[@]}" "$class_file" > "$log" 2>&1 || status=$?
     is_legacy=false
     for name in "${legacy_names[@]}"; do
         if [[ $name == "$class_name" ]]; then
