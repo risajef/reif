@@ -282,6 +282,12 @@ axiom (forall<T> s: Seq T, i: int, v: T, x: T ::
 axiom (forall<T> s: Seq T, x: T :: { Seq#ToBag(s)[x] } Seq#Has(s, x) <==> 0 < Seq#ToBag(s)[x]);
 axiom (forall<T> s: Seq T, x: T :: { Seq#ToBag(s)[x] } Seq#ToBag(s)[x] == Seq#Occurrences(s, x));
 
+// Expose the multiset change when a model postcondition describes the replacement.
+axiom (forall<T> target, source: Seq T, i: int, v: T ::
+  { Seq#Equal(target, Seq#Update(source, i, v)), Seq#ToBag(target) }
+  1 <= i && i <= Seq#Length(source) && Seq#Equal(target, Seq#Update(source, i, v))
+  ==> Seq#ToBag(target) == Bag#Extended(Bag#Removed(Seq#ToBag(source), Seq#Item(source, i)), v));
+
 // removed axiom
 axiom (forall<T> s: Seq T, i: int :: { Seq#ToBag(Seq#RemovedAt(s, i)) }
   1 <= i && i <= Seq#Length(s) ==> Seq#ToBag(Seq#RemovedAt(s, i)) == Bag#Difference(Seq#ToBag(s), Bag#Singleton(Seq#Item(s,i))));
