@@ -183,7 +183,7 @@ feature -- Replacement
 			explicit: wrapping
 		local
 			rest, next: V_DOUBLY_LINKABLE [G]
-			rest_cells: MML_SEQUENCE [V_DOUBLY_LINKABLE [G]]
+			rest_cells, remaining_cells: MML_SEQUENCE [V_DOUBLY_LINKABLE [G]]
 		do
 			lemma_cells_distinct
 			unwrap
@@ -198,16 +198,18 @@ feature -- Replacement
 				create cells
 				create sequence
 			invariant
+				inv_only ("cells_exist")
+				rest_cells.non_void
 				∀ i: 2 |..| cells.count ¦ cells [i].is_wrapped
 				∀ i: 2 |..| rest_cells.count ¦ rest_cells [i].is_wrapped
 				attached first_cell as f implies (f.is_open and f.inv_without ("left_consistent"))
 				rest = Void or else (rest.is_open and rest.inv_without ("left_consistent"))
 
 				rest_cells.count = count_ - cells.count
-				inv_only ("cells_domain", "first_cell_empty", "cells_exist", "sequence_implementation", "cells_linked", "cells_last")
+				inv_only ("cells_domain", "first_cell_empty", "sequence_implementation", "cells_linked", "cells_last")
 				cells.count > 0 implies first_cell = cells.first
 
-				rest_cells.non_void
+				rest_cells.no_duplicates
 				is_linked (rest_cells)
 				not rest_cells.is_empty implies rest = rest_cells.first and rest_cells.last.right = Void
 				rest_cells.is_empty = (rest = Void)
@@ -227,17 +229,37 @@ feature -- Replacement
 				check cells.count > 1 implies attached first_cell as f and then cells [2] = f.right end
 				check rest_cells.count > 1 implies rest_cells [2] = rest.right end
 
+				check next_old_cell: rest = cells.old_ [cells.count + 1] end
+				remaining_cells := rest_cells.removed_at (1)
+				check
+					remaining_cells_exist: remaining_cells.non_void
+					remaining_cells_exclude_head: not remaining_cells.has (rest)
+					remaining_cells_linked: is_linked (remaining_cells)
+					remaining_end_unchanged: not remaining_cells.is_empty implies remaining_cells.last.right = Void
+				end
+				check split_here: True end
 				next := rest.right
+				check next_in_remainder: rest_cells.count > 1 implies next = rest_cells [2] end
 				reverse_step (first_cell, rest, next)
+				check split_here: True end
 				first_cell := rest
 				check cells.prepended (rest).range = cells.range & rest end
 				cells := cells.prepended (rest)
+				check old_prefix_step: cells.old_.front (cells.count) ~ (cells.old_.front (cells.count - 1) & rest) end
 				sequence := sequence.prepended (rest.item)
 				rest := next
-				rest_cells := rest_cells.but_first
+				rest_cells := remaining_cells
+				check split_here: cells.count = sequence.count end
+				check split_here: inv_only ("sequence_implementation") end
+				check split_here: is_linked (cells) end
+				check split_here: is_linked (rest_cells) end
+				check split_here: ∀ i: 2 |..| cells.count ¦ cells [i].is_wrapped end
+				check split_here: ∀ i: 2 |..| rest_cells.count ¦ rest_cells [i].is_wrapped end
+				check split_here: True end
 			variant
 				rest_cells.count
 			end
+			check split_here: True end
 			if attached first_cell as f then
 				f.wrap
 			end
@@ -796,16 +818,14 @@ feature {V_DOUBLY_LINKED_LIST, V_DOUBLY_LINKED_LIST_ITERATOR} -- Specificaton
 		end
 
 	is_linked (cs: like cells): BOOLEAN
-			-- Are adjacent cells of `cs' liked to each other?
+			-- Are adjacent cells of `cs' linked to each other?
 		note
 			status: ghost, functional, static
 		require
 			cs.non_void
-			reads_field ("right", cs)
+			reads_field ("right", cs.front (cs.count - 1))
 		do
-			Result := ∀ i: 1 |..| cs.count ¦
-					∀ j: 1 |..| cs.count ¦
-						i + 1 = j implies cs [i].right = cs [j]
+			Result := ∀ i: 1 |..| (cs.count - 1) ¦ cs [i].right = cs [i + 1]
 		end
 
 invariant
