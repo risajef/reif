@@ -62,6 +62,7 @@ proved_features=(
   V_ARRAY2.make_filled
   V_ARRAY2.row_index
   V_ARRAY2.column_index
+  V_DOUBLY_LINKABLE.remove_right
 )
 for feature in "${proved_features[@]}"; do
     log="$logs/$feature.log"

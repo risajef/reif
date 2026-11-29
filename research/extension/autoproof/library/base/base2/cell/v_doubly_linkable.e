@@ -107,31 +107,38 @@ feature -- Replacement
 			explicit: contracts, wrapping
 		require
 			wrapped: is_wrapped
-			right_wrapped: attached right as r and then r.is_wrapped
+			right_wrapped: attached right as r and then r /= Current and then r.is_wrapped
 			next_wrapped: attached right as current_right and then
 				attached current_right.right as right_right implies right_right.is_wrapped
+		local
+			affected: MML_SET [ANY]
 		do
-			if attached right as attached_right then
-				unwrap_all (
-					create {MML_SET [ANY]}
-						& Current
-						& attached_right
-						& if attached attached_right.right as right_right
-								then right_right
-								else attached_right end
-				)
-				put_right (attached_right.right)
-				attached_right.put_left (Current)
-				wrap_all (create {MML_SET [ANY]} & Current & attached_right)
+			if attached right as removed then
+				affected := create {MML_SET [ANY]}.singleton (Current) & removed
+				if attached removed.right as successor then
+					affected := affected & successor
+					unwrap_all (affected)
+					removed.put_right (Void)
+					removed.put_left (Void)
+					put_right (successor)
+					successor.put_left (Current)
+				else
+					unwrap_all (affected)
+					removed.put_left (Void)
+					put_right (Void)
+				end
+				wrap_all (affected)
 			end
 		ensure
-			right_set: old right = Void implies right = Void
-			right_set_old_right_right: attached old right as r implies right = r.right
+			right_set: right = old (if attached right as r then r.right else Void end)
+			removed_detached: attached old right as r implies r.left = Void and r.right = Void
 			wrapped: is_wrapped
 			right_wrapped: attached right as r implies r.is_wrapped
+			removed_wrapped: attached old right as r implies r.is_wrapped
 			modify_model (["right", "subjects", "observers"], Current)
-			attached right as r and then attached r.right as rr implies
-			  modify_model (["left", "subjects", "observers"], rr)
+			modify_model (["left", "subjects", "observers"],
+				if attached right as r then r.right else Void end)
+			modify_field ("closed", [Current, if attached right as r then r.right else Void end])
 			modify (right)
 		end
 
