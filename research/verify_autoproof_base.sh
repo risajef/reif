@@ -2,7 +2,7 @@
 set -euo pipefail
 shopt -s globstar nullglob
 
-ap_exe=${1:?Path to the AutoProof compiler}
+ap_exe=$(command -v -- "${1:?Path to the AutoProof compiler}")
 base_dir=${2:?Path to AutoProof base}
 summary=${3:?Path to job summary}
 scope=${4:-all}
