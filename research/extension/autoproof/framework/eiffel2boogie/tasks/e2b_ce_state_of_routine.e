@@ -103,17 +103,15 @@ feature {NONE} -- Initialize
 			if ce.functions.has ("SeqType") then
 				across ce.functions ["SeqType"] as seq_type loop
 					across ce.functions ["type"] as type_case loop
-						if type_case.res ~ seq_type.res then
-							seq_id := type_case.args.first
-							if not values.has (seq_id) then
+						if type_case.res ~ seq_type.res and then attached type_case.args as l_args and then not l_args.is_empty then
+							seq_id := l_args.first
+							if attached {E2B_CE_VALUE_SEQ} values [seq_id] as existing_sequence then
+								existing_sequence.update (seq_id, ce)
+							elseif not values.has (seq_id) then
 								create sequence.make
 								values [seq_id] := sequence
-							else
-								check attached {E2B_CE_VALUE_SEQ} values[seq_id] as ss then
-									sequence := ss
-								end
+								sequence.update (seq_id, ce)
 							end
-							sequence.update (seq_id, ce)
 						end
 					end
 				end
