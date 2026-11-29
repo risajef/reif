@@ -34,6 +34,10 @@ feature -- Initialization
 		do
 			create cells
 			create sequence
+		ensure then
+			empty_sequence: sequence.is_empty
+			empty_cells: cells.is_empty
+			no_observers: observers.is_empty
 		end
 
 	copy_ (other: V_LIST [G])
