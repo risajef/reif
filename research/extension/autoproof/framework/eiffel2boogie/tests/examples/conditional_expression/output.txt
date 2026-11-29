@@ -1,0 +1,9 @@
+======================================
+CONDITIONAL_EXPRESSION (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by CONDITIONAL_EXPRESSION)
+Successfully verified.
+======================================
+CONDITIONAL_EXPRESSION.classify
+Successfully verified.

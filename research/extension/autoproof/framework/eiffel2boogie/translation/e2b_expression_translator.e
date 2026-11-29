@@ -826,21 +826,9 @@ feature -- Visitors
 
 	process_if_expression_b (a_node: IF_EXPRESSION_B)
 			-- <Precursor>
-		local
-			l_cond, l_then, l_else: IV_EXPRESSION
 		do
-			check a_node.elsif_list = Void or else a_node.elsif_list.is_empty end
-
-			safe_process (a_node.condition)
-			l_cond := last_expression
-
-			process_semistrict (l_cond, a_node.then_expression)
-			l_then := last_expression
-
-			process_semistrict (factory.not_ (l_cond), a_node.else_expression)
-			l_else := last_expression
-
-			create {IV_CONDITIONAL_EXPRESSION} last_expression.make_if_then_else (l_cond, l_then, l_else)
+			process_conditional_expression (a_node.condition, a_node.then_expression,
+				a_node.elsif_list, 1, a_node.else_expression)
 		end
 
 	process_int64_val_b (a_node: INT64_VAL_B)
@@ -1604,6 +1592,33 @@ feature -- Implementation
 			safety_check_condition.extend (factory.and_clean (safety_check_condition.item, a_condition))
 			safe_process (a_expr)
 			safety_check_condition.remove
+		end
+
+feature {NONE} -- Conditional expressions
+
+	process_conditional_expression (a_condition, a_then: EXPR_B;
+			a_elsif: detachable BYTE_LIST [ELSIF_EXPRESSION_B]; a_next: INTEGER; a_else: EXPR_B)
+			-- Translate this branch and its alternatives under the current safety guard.
+		local
+			l_condition, l_then, l_else: IV_EXPRESSION
+			l_next: ELSIF_EXPRESSION_B
+		do
+			safe_process (a_condition)
+			l_condition := last_expression
+			process_semistrict (l_condition, a_then)
+			l_then := last_expression
+
+			safety_check_condition.extend (factory.and_clean (safety_check_condition.item, factory.not_ (l_condition)))
+			if attached a_elsif as l_elsif and then a_next <= l_elsif.count then
+				l_next := l_elsif [a_next]
+				process_conditional_expression (l_next.condition, l_next.expression, l_elsif, a_next + 1, a_else)
+			else
+				safe_process (a_else)
+			end
+			safety_check_condition.remove
+			l_else := last_expression
+
+			create {IV_CONDITIONAL_EXPRESSION} last_expression.make_if_then_else (l_condition, l_then, l_else)
 		end
 
 feature {E2B_CUSTOM_OWNERSHIP_HANDLER, E2B_CUSTOM_AGENT_CALL_HANDLER, E2B_CUSTOM_STRING_HANDLER} -- Access
