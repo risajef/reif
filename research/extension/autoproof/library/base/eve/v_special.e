@@ -237,21 +237,28 @@ feature -- Element change
 			other_not_void: other /= Void
 			source_index_non_negative: source_index >= 0
 			destination_index_non_negative: destination_index >= 0
-			destination_index_in_bound: destination_index <= count
+			destination_index_in_bound: destination_index <= sequence.count
 			n_non_negative: n >= 0
-			n_is_small_enough_for_source: source_index + n <= other.count
+			n_is_small_enough_for_source: source_index + n <= other.sequence.count
 			n_is_small_enough_for_destination: destination_index + n <= capacity
 --			same_type: other.conforms_to (Current)
 		do
-				-- ToDo
+			check
+				prefix_length: sequence.front (destination_index).count = destination_index
+				copied_length: other.sequence.interval (source_index + 1, source_index + n).count = n
+			end
 			sequence := sequence.front (destination_index) +
 				other.sequence.interval (source_index + 1, source_index + n) +
 				sequence.tail (destination_index + n + 1)
 		ensure
+			sequence_domain_effect: sequence.count = (old sequence.count).max (destination_index + n)
 			sequence_effect: sequence ~ old (
 							sequence.front (destination_index) +
 							other.sequence.interval (source_index + 1, source_index + n) +
 							sequence.tail (destination_index + n + 1))
+			sequence_front_unchanged: ∀ i: 1 |..| destination_index ¦ sequence [i] = (old sequence) [i]
+			sequence_tail_unchanged: ∀ i: (destination_index + n + 1) |..| (old sequence.count) ¦
+				sequence [i] = (old sequence) [i]
 			wrapped: is_wrapped
 			modify_model ("sequence", Current)
 		end

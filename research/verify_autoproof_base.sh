@@ -73,6 +73,7 @@ proved_features=(
   V_INTEGER_INTERVAL.count
   V_MUTABLE_SEQUENCE.swap
   V_MUTABLE_SEQUENCE.reverse
+  V_SPECIAL.copy_data
 )
 for feature in "${proved_features[@]}"; do
     log="$logs/$feature.log"

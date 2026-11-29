@@ -188,6 +188,10 @@ function Seq#Front<T>(q: Seq T, upper: int): Seq T
 { if 0 <= upper then Seq#Take(q, upper) else Seq#Empty() : Seq T } 
 axiom (forall<T> q: Seq T :: { Seq#Front(q, Seq#Length(q)) } Seq#Front(q, Seq#Length(q)) == q);
 axiom (forall<T> q: Seq T :: { Seq#Front(q, 0) } Seq#Front(q, 0) == Seq#Empty());
+axiom (forall<T> q: Seq T, upper: int, i: int ::
+  { Seq#Item(Seq#Front(q, upper), i) }
+  1 <= i && i <= upper && i <= Seq#Length(q)
+  ==> Seq#Item(Seq#Front(q, upper), i) == Seq#Item(q, i));
 // The next prefix appends the item at its one-based boundary.
 axiom (forall<T> q: Seq T, i: int ::
   { Seq#Equal(Seq#Front(q, i), Seq#Extended(Seq#Front(q, i - 1), Seq#Item(q, i))) }
@@ -199,6 +203,10 @@ function Seq#Tail<T>(q: Seq T, lower: int): Seq T
 // { Seq#Drop(q, lower - 1) }
 { if 1 <= lower then Seq#Drop(q, lower - 1) else q } 
 axiom (forall<T> q: Seq T :: { Seq#Tail(q, 1) } Seq#Tail(q, 1) == q);
+axiom (forall<T> q: Seq T, lower: int, i: int ::
+  { Seq#Item(Seq#Tail(q, lower), i) }
+  1 <= lower && 1 <= i && lower + i - 1 <= Seq#Length(q)
+  ==> Seq#Item(Seq#Tail(q, lower), i) == Seq#Item(q, lower + i - 1));
 
 // Subsequence from lower to upper
 function Seq#Interval<T>(q: Seq T, lower: int, upper: int): Seq T
