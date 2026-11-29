@@ -13,6 +13,26 @@
 class
 	V_LOCK [G -> ANY]
 
+inherit
+	ANY
+		redefine
+			default_create
+		end
+
+feature {NONE} -- Initialization
+
+	default_create
+			-- Start with no locked items and no cached equivalences.
+		note
+			status: creator
+		do
+			create locked
+			create equivalence
+		ensure then
+			no_locked_items: locked.is_empty
+			no_equivalences: equivalence.is_empty
+		end
+
 feature -- Access
 
 	locked: MML_SET [G]
