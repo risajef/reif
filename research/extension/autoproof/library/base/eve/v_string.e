@@ -20,12 +20,12 @@ convert
 feature {NONE} -- Initialization
 
 	make_from_string (a_string: STRING)
-			-- Initialize with `a_string'.
+			-- Initialize with a copy of `a_string'.
 		note
 			status: creator
 			status: skip
 		do
-			internal_string := a_string
+			internal_string := a_string.twin
 		end
 
 	make_from_v_string (a_string: V_STRING)
@@ -579,18 +579,23 @@ feature -- Specification
 feature -- Conversion
 
 	out: STRING
-			-- String representation.
+			-- Independent copy of the characters as a STRING.
+		note
+			status: impure
 		do
-			Result := internal_string
+			Result := internal_string.twin
+		ensure then
+			modify ([])
 		end
 
-feature -- {NONE} -- Implementation -- TODO Li: recover
+feature {NONE} -- Implementation
 
 	internal_string: STRING
 			-- Internal string.
 
 invariant
 	internal_string_not_void: internal_string /= Void
+	owns_definition: owns = create {MML_SET [ANY]}.singleton (internal_string)
 
 note
 	copyright: "Copyright (c) 1984-2018, Eiffel Software and others"
