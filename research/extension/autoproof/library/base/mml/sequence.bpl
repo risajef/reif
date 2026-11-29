@@ -269,6 +269,13 @@ axiom (forall<T> s: Seq T, i: int, v: T, n: int :: { Seq#Item(Seq#Update(s,i,v),
   1 <= n && n <= Seq#Length(s) ==>
     (i == n ==> Seq#Item(Seq#Update(s,i,v),n) == v) &&
     (i != n ==> Seq#Item(Seq#Update(s,i,v),n) == Seq#Item(s,n)));
+
+// Apply the update's item law when reading the sequence named in a postcondition.
+axiom (forall<T> target, source: Seq T, i: int, v: T, j: int ::
+  { Seq#Equal(target, Seq#Update(source, i, v)), Seq#Item(target, j) }
+  1 <= i && i <= Seq#Length(source) && 1 <= j && j <= Seq#Length(source) &&
+  Seq#Equal(target, Seq#Update(source, i, v))
+  ==> Seq#Item(target, j) == (if i == j then v else Seq#Item(source, j)));
     
 // Sequence converted to a bag
 function Seq#ToBag<T>(Seq T): Bag T;
