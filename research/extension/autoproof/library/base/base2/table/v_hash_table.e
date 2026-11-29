@@ -228,6 +228,9 @@ feature -- Removal
 			-- Remove key `k' and its associated value.
 		note
 			explicit: wrapping
+			split_invariants: "locked_definition", "items_locked", "bag_definition", "valid_buckets",
+				"domain_not_too_small", "no_precise_duplicates", "count_definition", "lists_counts",
+				"buckets_content", "map_implementation", "list_observers_same", "A2"
 		local
 			idx, i_: INTEGER
 		do
@@ -242,6 +245,7 @@ feature -- Removal
 			buckets_ := buckets_.replaced_at (idx, buckets_ [idx].removed_at (i_))
 			check split_here: True end
 			wrap
+			check split_here: True end
 			auto_resize (count_)
 		end
 
