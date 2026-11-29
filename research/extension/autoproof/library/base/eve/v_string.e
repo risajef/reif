@@ -186,7 +186,105 @@ feature -- Status report
 			definition: Result = (sequence = other.sequence)
 		end
 
+	has_substring (other: V_STRING): BOOLEAN
+			-- Does `other' occur anywhere in this string?
+		require
+			current_closed: closed
+			other_closed: other.closed
+			reads (Current, other)
+		local
+			position: INTEGER
+		do
+			position := substring_index (other, 1)
+			Result := position /= 0
+			if Result and not other.sequence.is_empty then
+				check sequence.interval (position, position - 1 + other.sequence.count) = other.sequence end
+			end
+		ensure
+			definition: Result = (other.sequence.is_empty or else
+				(∃ i: 1 |..| (sequence.count - other.sequence.count + 1) ¦
+					sequence.interval (i, i - 1 + other.sequence.count) = other.sequence))
+		end
+
+	substring_index (other: V_STRING; start_index: INTEGER): INTEGER
+			-- First occurrence of `other' from `start_index', or zero if absent.
+			-- An empty string matches at `start_index'.
+		require
+			valid_start: 1 <= start_index and start_index - 1 <= sequence.count
+			current_closed: closed
+			other_closed: other.closed
+			reads (Current, other)
+		local
+			last_miss, candidate, last_start, other_count: INTEGER
+		do
+			other_count := other.count
+			if other_count = 0 then
+				Result := start_index
+			else
+				last_start := count - other_count + 1
+				from
+					last_miss := start_index - 1
+				invariant
+					modify ([])
+					other_count = other.sequence.count and other_count > 0
+					last_start = sequence.count - other_count + 1
+					start_index - 1 <= last_miss and last_miss <= last_start.max (start_index - 1)
+					Result /= 0 implies start_index <= Result and Result = last_miss + 1 and Result <= last_start and
+						sequence.interval (Result, Result - 1 + other_count) = other.sequence
+					missed_in (sequence, other.sequence, start_index, last_miss)
+				until
+					last_miss >= last_start or Result /= 0
+				loop
+					candidate := last_miss + 1
+					if matches_at (other, candidate) then
+						Result := candidate
+					else
+						check sequence.interval (candidate, candidate - 1 + other_count) /= other.sequence end
+						lemma_extend_search (sequence, other.sequence, start_index, candidate)
+						last_miss := candidate
+					end
+				variant
+					if Result = 0 then last_start.max (start_index - 1) - last_miss else 0 end
+				end
+				if Result = 0 then
+					check split_here: last_start <= last_miss end
+				else
+					check split_here: last_miss = Result - 1 end
+				end
+			end
+		ensure
+			empty_match: other.sequence.is_empty implies Result = start_index
+			match: not other.sequence.is_empty and Result /= 0 implies
+				start_index <= Result and Result <= sequence.count - other.sequence.count + 1 and
+				sequence.interval (Result, Result - 1 + other.sequence.count) = other.sequence
+			first_match: not other.sequence.is_empty implies missed_in (sequence, other.sequence, start_index,
+				if Result = 0 then sequence.count - other.sequence.count + 1 else Result - 1 end)
+		end
+
 feature {NONE} -- Matching
+
+	missed_in (source, pattern: like sequence; lower, upper: INTEGER): BOOLEAN
+			-- Does `pattern' miss every candidate position in the given range?
+		note
+			status: functional, ghost, static
+		require
+			reads ([])
+		do
+			Result := ∀ i: lower |..| upper ¦ source.interval (i, i - 1 + pattern.count) /= pattern
+		end
+
+	lemma_extend_search (source, pattern: like sequence; lower, candidate: INTEGER)
+			-- Extend the range of unsuccessful positions by one.
+		note
+			status: lemma, static
+		require
+			valid_bounds: lower <= candidate
+			earlier_misses: missed_in (source, pattern, lower, candidate - 1)
+			candidate_misses: source.interval (candidate, candidate - 1 + pattern.count) /= pattern
+		do
+		ensure
+			extended_misses: missed_in (source, pattern, lower, candidate)
+		end
 
 	matches_at (other: V_STRING; start_index: INTEGER): BOOLEAN
 			-- Do all characters of `other' match from `start_index'?
