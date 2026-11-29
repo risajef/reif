@@ -269,6 +269,7 @@ feature -- Cursor movement
 				check split_here: index_ = sequence.count + 1 end
 			else
 				check split_here: c.item.left = target.domain_item (k) end
+				check split_here: target.map.domain [c.item.left] and k.is_model_equal (c.item.left) end
 				unwrap
 				bucket_index := bucket
 				check list_iterator.inv_only ("subjects_definition", "A2", "default_owns") end
@@ -287,10 +288,13 @@ feature -- Cursor movement
 				check target.inv_only ("lock_exists", "locked_definition", "locked_non_void") end
 				check split_here: sequence.domain [index_] end
 				check split_here: sequence [index_] = c.item.left end
-				check split_here: target.domain_has (k) end
 				check split_here: target.inv_only ("items_locked", "no_duplicates") end
 				check split_here: target.lock.inv_only ("equivalence_definition") end
-				check split_here: target.map.domain [c.item.left] and k.is_model_equal (c.item.left) end
+				check split_here: target.map.domain [c.item.left] end
+				check split_here: k.is_model_equal (c.item.left) end
+				use_definition (target.lock.set_has (target.map.domain, k))
+				use_definition (target.domain_has (k))
+				check split_here: target.domain_has (k) end
 				k.lemma_transitive (c.item.left, create {MML_SET [K]}.singleton (target.domain_item (k)))
 				check split_here: c.item.left = target.domain_item (k) end
 			end
