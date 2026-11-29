@@ -186,6 +186,94 @@ feature -- Status report
 			definition: Result = (sequence = other.sequence)
 		end
 
+	is_less alias "<" (other: V_STRING): BOOLEAN
+			-- Does this string come before `other' in character-code order?
+		require
+			current_closed: closed
+			other_closed: other.closed
+			reads (Current, other)
+		local
+			i, limit: INTEGER
+			different: BOOLEAN
+			left, right: CHARACTER
+		do
+			limit := count.min (other.count)
+			from
+			invariant
+				modify ([])
+				limit = sequence.count.min (other.sequence.count)
+				0 <= i and i <= limit
+				if different then
+					i >= 1 and then sequence [i] /= other.sequence [i] and
+					Result = (sequence [i].code < other.sequence [i].code)
+				else
+					not Result
+				end
+				∀ k: 1 |..| (if different then i - 1 else i end) ¦ sequence [k] = other.sequence [k]
+			until
+				i = limit or different
+			loop
+				i := i + 1
+				left := item (i)
+				right := other.item (i)
+				different := left /= right
+				Result := left.code < right.code
+			variant
+				limit - i
+			end
+			if not different then
+				check split_here: ∀ k: 1 |..| limit ¦ sequence [k] = other.sequence [k] end
+				Result := count < other.count
+			else
+				check split_here: sequence.front (i - 1) = other.sequence.front (i - 1) end
+			end
+		ensure
+			less: Result implies (sequence.count < other.sequence.count and then
+				(∀ k: 1 |..| sequence.count ¦ sequence [k] = other.sequence [k])) or else
+				(∃ k: 1 |..| sequence.count.min (other.sequence.count) ¦
+					sequence [k].code < other.sequence [k].code and then sequence.front (k - 1) = other.sequence.front (k - 1))
+			not_less: not Result implies (other.sequence.count <= sequence.count and then
+				(∀ k: 1 |..| other.sequence.count ¦ sequence [k] = other.sequence [k])) or else
+				(∃ k: 1 |..| sequence.count.min (other.sequence.count) ¦
+					other.sequence [k].code < sequence [k].code and then sequence.front (k - 1) = other.sequence.front (k - 1))
+		end
+
+	is_case_insensitive_equal (other: V_STRING): BOOLEAN
+			-- Do the strings have equal characters after Latin-1 case folding?
+		require
+			current_closed: closed
+			other_closed: other.closed
+			reads (Current, other)
+		local
+			i, length: INTEGER
+		do
+			length := count
+			if length = other.count then
+				from
+					Result := True
+				invariant
+					modify ([])
+					length = sequence.count and length = other.sequence.count
+					0 <= i and i <= length
+					if Result then
+						∀ k: 1 |..| i ¦ folded_code (sequence [k].code) = folded_code (other.sequence [k].code)
+					else
+						i >= 1 and then folded_code (sequence [i].code) /= folded_code (other.sequence [i].code)
+					end
+				until
+					i = length or not Result
+				loop
+					i := i + 1
+					Result := folded_code (item (i).code) = folded_code (other.item (i).code)
+				variant
+					length - i
+				end
+			end
+		ensure
+			definition: Result = (sequence.count = other.sequence.count and then
+				(∀ k: 1 |..| sequence.count ¦ folded_code (sequence [k].code) = folded_code (other.sequence [k].code)))
+		end
+
 	has_substring (other: V_STRING): BOOLEAN
 			-- Does `other' occur anywhere in this string?
 		require
@@ -284,6 +372,20 @@ feature {NONE} -- Matching
 		do
 		ensure
 			extended_misses: missed_in (source, pattern, lower, candidate)
+		end
+
+	folded_code (a_code: INTEGER): INTEGER
+			-- Lowercase Latin-1 character code, preserving characters with no mapping.
+		note
+			status: functional, static
+		require
+			reads ([])
+		do
+			Result := if (65 <= a_code and a_code <= 90) or (192 <= a_code and a_code <= 222 and a_code /= 215) then
+				a_code + 32
+			else
+				a_code
+			end
 		end
 
 	matches_at (other: V_STRING; start_index: INTEGER): BOOLEAN
