@@ -547,6 +547,11 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 
 			cells := cells.extended_at (index_ + 1, new)
 			sequence := sequence.extended_at (index_ + 1, new.item)
+			check
+				previous_cell_preserved: cells [index_] = c
+				inserted_cell: cells [index_ + 1] = new
+				successor_preserved: index_ + 1 < cells.count implies new.right = cells [index_ + 2]
+			end
 			wrap
 		ensure
 			sequence ~ old sequence.extended_at (index_ + 1, new.item)

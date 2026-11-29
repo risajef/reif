@@ -266,13 +266,11 @@ function Seq#ExtendedAt<T>(s: Seq T, i: int, val: T): Seq T
 }
 axiom (forall<T> s: Seq T, i: int, val: T :: { Seq#Length(Seq#ExtendedAt(s, i, val)) }
 	Seq#Length(Seq#ExtendedAt(s, i, val)) == Seq#Length(s) + 1);
-axiom (forall<T> target, source: Seq T, i: int, v: T, j: int ::
-  { Seq#Equal(target, Seq#ExtendedAt(source, i, v)), Seq#Item(target, j) }
-  1 <= i && i <= Seq#Length(source) + 1 && 1 <= j && j <= Seq#Length(source) + 1 &&
-  Seq#Equal(target, Seq#ExtendedAt(source, i, v))
-  ==> Seq#Item(target, j) ==
-      (if j < i then Seq#Item(source, j) else if j == i then v else Seq#Item(source, j - 1)));
-
+axiom (forall<T> s: Seq T, i: int, v: T, j: int ::
+  { Seq#Item(Seq#ExtendedAt(s, i, v), j) }
+  1 <= i && i <= Seq#Length(s) + 1 && 1 <= j && j <= Seq#Length(s) + 1
+  ==> Seq#Item(Seq#ExtendedAt(s, i, v), j) ==
+      (if j < i then Seq#Item(s, j) else if j == i then v else Seq#Item(s, j - 1)));
 // Sequence prepended with x at the beginning
 function Seq#Prepended<T>(s: Seq T, val: T): Seq T;
 // {
