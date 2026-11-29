@@ -177,6 +177,10 @@ function {: inline } Seq#Last<T>(q: Seq T): T
 // Sequence with the first element removed
 function {: inline } Seq#ButFirst<T>(q: Seq T): Seq T
 { Seq#Drop(q, 1) } 
+axiom (forall<T> source, target: Seq T, i: int ::
+  { Seq#Equal(source, Seq#ButFirst(target)), Seq#Item(target, i) }
+  2 <= i && i <= Seq#Length(target) && Seq#Equal(source, Seq#ButFirst(target))
+  ==> Seq#Item(source, i - 1) == Seq#Item(target, i));
 
 // Sequence with the last element removed
 function {: inline } Seq#ButLast<T>(q: Seq T): Seq T
@@ -264,6 +268,9 @@ axiom (forall<T> s: Seq T, v: T :: { Seq#Length(Seq#Prepended(s, v)) }
 axiom (forall<T> s: Seq T, v: T, i: int :: { Seq#Item(Seq#Prepended(s, v), i) }
   (2 <= i && i <= Seq#Length(s) + 1 ==> Seq#Item(Seq#Prepended(s, v), i) == Seq#Item(s, i - 1)) &&
   (i == 1 ==> Seq#Item(Seq#Prepended(s, v), 1) == v));
+axiom (forall<T> s: Seq T, v: T ::
+  { Seq#Prepended(s, v) }
+  Seq#Equal(Seq#Prepended(s, v), Seq#ExtendedAt(s, 1, v)));
   
 // Concatenation of two sequences
 function Seq#Concat<T>(Seq T, Seq T): Seq T;
