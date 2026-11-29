@@ -107,6 +107,14 @@ jobs:
           grep -F 'model_update' runtime-mml-rejected.log
           grep -F 'Postcondition violated.' runtime-mml-rejected.log
 
+      - name: Run executable V_STRING tests
+        timeout-minutes: 10
+        run: |
+          mkdir -p build/runtime_v_string
+          example="$AP/framework/eiffel2boogie/tests/runtime_v_string"
+          ec -config "$example/runtime_v_string.ecf" -project_path "$PWD/build/runtime_v_string" -freeze -c_compile -batch
+          "$PWD/build/runtime_v_string/EIFGENs/runtime_v_string/W_code/runtime_v_string"
+
       - name: Check Boogie theory and counterexamples
         timeout-minutes: 5
         run: |

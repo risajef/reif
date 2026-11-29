@@ -1,0 +1,14 @@
+<system xmlns="http://www.eiffel.com/developers/xml/configuration-1-22-0" name="runtime_v_string" uuid="7815FFF0-DB3F-477B-A660-77DA58C43B83">
+	<target name="runtime_v_string">
+		<root class="RUNTIME_V_STRING" feature="make"/>
+		<option>
+			<assertions check="true"/>
+		</option>
+		<setting name="console_application" value="true"/>
+		<capability>
+			<concurrency support="none"/>
+		</capability>
+		<library name="base" location="$AP/library/base/base-safe.ecf"/>
+		<cluster name="example" location="./"/>
+	</target>
+</system>

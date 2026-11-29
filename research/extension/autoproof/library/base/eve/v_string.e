@@ -431,14 +431,15 @@ feature -- Element change
 	append (other: V_STRING)
 			-- Append `other' to string.
 		note
-			explicit: contracts
 			status: skip
 		require
 			other_not_void: other /= Void
+			reads (Current, other)
 		do
 			internal_string.append (other.out)
 		ensure
-			definition: sequence = old sequence + other.sequence
+			definition: sequence = old (sequence + other.sequence)
+			modify (Current)
 		end
 
 	multiply (n: INTEGER)
@@ -463,7 +464,7 @@ feature -- Element change
 		do
 			internal_string.prepend (other.out)
 		ensure
-			definition: sequence = other.sequence + old sequence
+			definition: sequence = old (other.sequence + sequence)
 		end
 
 	put (c: CHARACTER; i: INTEGER)
@@ -518,13 +519,13 @@ feature -- Operations
 			-- Concatenate string and `other'.
 		note
 			status: impure
-			explicit: contracts
-			status: skip
 		require
 			other_not_void: other /= Void
-			closed: closed
+			current_closed: closed
+			reads (Current, other)
 		do
-			Result := internal_string + other.out
+			create Result.make_from_v_string (Current)
+			Result.append (other)
 		ensure
 			fresh: Result.is_fresh
 			wrapped: Result.is_wrapped
