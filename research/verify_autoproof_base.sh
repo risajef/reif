@@ -36,10 +36,13 @@ if [[ -n $forked_workers ]]; then
     feature_solver_args+=(-verify bulk:false -verify "forks:$forked_workers")
 fi
 config="$base_dir/base-scoop-safe.ecf"
-project="$PWD/base-verification"
-logs="$project/logs"
+run_dir="$PWD/base-verification"
+# Rebuilt batch compilers can share a version string and use different project formats.
+project_key=$({ sha256sum < "$ap_exe"; realpath -e -- "$config"; } | sha256sum)
+project="$run_dir/projects/${project_key%% *}"
+logs="$run_dir/logs"
 proofs="$project/EIFGENs/base-safe-scoop/Proofs"
-mkdir -p "$logs"
+mkdir -p "$project" "$logs"
 
 legacy_names=(
   v_hash_table_iterator.e
