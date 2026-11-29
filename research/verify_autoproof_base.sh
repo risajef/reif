@@ -31,7 +31,6 @@ proofs="$project/EIFGENs/base-safe-scoop/Proofs"
 mkdir -p "$logs"
 
 legacy_names=(
-  v_doubly_linked_list_iterator.e
   v_hash_table_iterator.e
   v_iterator.e
   v_doubly_linked_list.e
