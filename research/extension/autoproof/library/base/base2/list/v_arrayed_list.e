@@ -232,14 +232,14 @@ feature -- Removal
 		do
 			first_index := mod_capacity (first_index + 1)
 			count_ := count_ - 1
-			sequence := sequence.but_first
+			sequence := sequence.removed_at (1)
 		end
 
 	remove_back
 			-- Remove last element.
 		do
 			count_ := count_ - 1
-			sequence := sequence.but_last
+			sequence := sequence.removed_at (sequence.count)
 		end
 
 	remove_at (i: INTEGER)

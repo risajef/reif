@@ -251,6 +251,10 @@ axiom (forall<T> q: Seq T, i: int, j: int :: { Seq#Item(Seq#RemovedAt(q, i), j) 
 	1 <= i && i <= Seq#Length(q) && 1 <= j && j < Seq#Length(q) ==>
 		((j < i ==> Seq#Item(Seq#RemovedAt(q, i), j) == Seq#Item(q, j)) &&
 		 (i <= j ==> Seq#Item(Seq#RemovedAt(q, i), j) == Seq#Item(q, j + 1))));
+axiom (forall<T> q: Seq T :: { Seq#RemovedAt(q, 1) }
+  0 < Seq#Length(q) ==> Seq#RemovedAt(q, 1) == Seq#ButFirst(q));
+axiom (forall<T> q: Seq T :: { Seq#RemovedAt(q, Seq#Length(q)) }
+  0 < Seq#Length(q) ==> Seq#RemovedAt(q, Seq#Length(q)) == Seq#ButLast(q));
 
 // Sequence extended with x at the end
 function Seq#Extended<T>(s: Seq T, val: T): Seq T;
