@@ -1,4 +1,4 @@
-note
+﻿note
 	description: "Version of STRING for use in verification."
 	model: sequence
 
@@ -143,6 +143,84 @@ feature -- Status report
 			Result := internal_string.is_empty
 		ensure
 			definition: Result = sequence.is_empty
+		end
+
+	starts_with (other: V_STRING): BOOLEAN
+			-- Does this string start with `other'?
+		require
+			current_closed: closed
+			other_closed: other.closed
+			reads (Current, other)
+		do
+			Result := other.count <= count and then matches_at (other, 1)
+		ensure
+			definition: Result = other.sequence.is_prefix_of (sequence)
+		end
+
+	ends_with (other: V_STRING): BOOLEAN
+			-- Does this string end with `other'?
+		require
+			current_closed: closed
+			other_closed: other.closed
+			reads (Current, other)
+		do
+			if other.is_empty then
+				Result := True
+			elseif other.count <= count then
+				Result := matches_at (other, count - other.count + 1)
+			end
+		ensure
+			definition: Result = (other.sequence.count <= sequence.count and then
+				sequence.tail (sequence.count - other.sequence.count + 1) = other.sequence)
+		end
+
+	same_string (other: V_STRING): BOOLEAN
+			-- Does `other' have the same characters in the same order?
+		require
+			current_closed: closed
+			other_closed: other.closed
+			reads (Current, other)
+		do
+			Result := count = other.count and then matches_at (other, 1)
+		ensure
+			definition: Result = (sequence = other.sequence)
+		end
+
+feature {NONE} -- Matching
+
+	matches_at (other: V_STRING; start_index: INTEGER): BOOLEAN
+			-- Do all characters of `other' match from `start_index'?
+		require
+			valid_start: 1 <= start_index
+			fits: start_index - 1 <= sequence.count - other.sequence.count
+			current_closed: closed
+			other_closed: other.closed
+			reads (Current, other)
+		local
+			checked_count, length: INTEGER
+		do
+			length := other.count
+			from
+				Result := True
+			invariant
+				modify ([])
+				length = other.sequence.count
+				0 <= checked_count and checked_count <= length
+				if Result then
+					∀ i: 1 |..| checked_count ¦ sequence [start_index - 1 + i] = other.sequence [i]
+				else
+					checked_count >= 1 and then sequence [start_index - 1 + checked_count] /= other.sequence [checked_count]
+				end
+			until
+				checked_count = length or not Result
+			loop
+				checked_count := checked_count + 1
+				Result := item (start_index - 1 + checked_count) = other.item (checked_count)
+			variant
+				length - checked_count
+			end
+		ensure
+			definition: Result = (sequence.interval (start_index, start_index - 1 + other.sequence.count) = other.sequence)
 		end
 
 feature -- Element change
