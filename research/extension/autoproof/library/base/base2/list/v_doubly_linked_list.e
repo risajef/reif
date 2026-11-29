@@ -644,6 +644,8 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 
 	remove_after (c: V_DOUBLY_LINKABLE [G]; index_: INTEGER)
 			-- Remove the cell to the right of `c'.
+		note
+			split_invariants: "not_observer", "cells_domain", "sequence_implementation", "cells_linked", "cells_first", "cells_last", "A2"
 		require
 			valid_index: 1 <= index_ and index_ <= sequence.count - 1
 			c_in_list: cells [index_] = c
@@ -666,10 +668,14 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 			else
 				check from_precondition: False then end
 			end
+			check split_here: True end
 			count_ := count_ - 1
 			cells := cells.removed_at (index_ + 1)
 			sequence := sequence.removed_at (index_ + 1)
+			check split_here: cells [index_] = c end
+			check split_here: index_ < cells.count implies c.right = cells [index_ + 1] end
 			wrap
+			check split_here: True end
 		ensure
 			sequence ~ old sequence.removed_at (index_ + 1)
 			cells ~ old cells.removed_at (index_ + 1)
