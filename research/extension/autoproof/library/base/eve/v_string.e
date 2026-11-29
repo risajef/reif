@@ -85,7 +85,7 @@ feature -- Access
 	substring (i, j: INTEGER): V_STRING
 			-- Substring from `i' to `j' (included).
 		note
-			status: skip
+			status: impure, skip
 		require
 			1 <= i and i <= j+1 and j <= sequence.count
 			reads (Current)
@@ -94,6 +94,41 @@ feature -- Access
 		ensure
 			is_fresh: Result.is_fresh
 			definition: Result.sequence = sequence.interval (i, j)
+			modify ([])
+		end
+
+	head (n: INTEGER): V_STRING
+			-- Copy of the first `n' characters, or the entire string if shorter.
+		note
+			status: impure
+		require
+			non_negative: n >= 0
+			reads (Current)
+		do
+			Result := substring (1, n.min (count))
+		ensure
+			fresh: Result.is_fresh
+			definition: Result.sequence = sequence.front (n)
+			modify ([])
+		end
+
+	tail (n: INTEGER): V_STRING
+			-- Copy of the last `n' characters, or the entire string if shorter.
+		note
+			status: impure
+		require
+			non_negative: n >= 0
+			reads (Current)
+		do
+			if n = 0 then
+				Result := substring (1, 0)
+			else
+				Result := substring (count - n.min (count) + 1, count)
+			end
+		ensure
+			fresh: Result.is_fresh
+			definition: Result.sequence = sequence.tail (sequence.count - n.min (sequence.count) + 1)
+			modify ([])
 		end
 
 feature -- Status report
