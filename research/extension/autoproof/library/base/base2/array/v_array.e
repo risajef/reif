@@ -46,6 +46,7 @@ feature {NONE} -- Initialization
 				upper := 0
 			end
 			create area.make_filled (({G}).default, upper - lower + 1)
+			has_storage := True
 		ensure
 			sequence_domain_definition: sequence.count = u - l + 1
 			sequence_definition: ∀ i: 1 |..| sequence.count ¦ sequence [i] = ({G}).default
@@ -69,6 +70,7 @@ feature {NONE} -- Initialization
 				upper := 0
 			end
 			create area.make_filled (v, u - l + 1)
+			has_storage := True
 		ensure
 			sequence_domain_definition: sequence.count = u - l + 1
 			sequence_definition: ∀ i: 1 |..| sequence.count ¦ sequence [i] = v
@@ -86,11 +88,12 @@ feature -- Initialization
 		do
 			if other /= Current then
 				check other.inv end
-				if area = Void or other.count /= upper - lower + 1 then
+				if not has_storage or else area = Void or else other.count /= upper - lower + 1 then
 					create area.make_filled (({G}).default, other.count)
 				end
 				check area.inv end
 				area.copy_data (other.area, 0, 0, other.count)
+				has_storage := True
 				lower := other.lower
 				upper := other.upper
 				check other.is_wrapped end
@@ -355,6 +358,11 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 	area: V_SPECIAL [G]
 			-- Memory area where elements are stored.
 
+feature {NONE} -- Implementation
+
+	has_storage: BOOLEAN
+			-- Has a creation procedure initialized storage that `copy_' can reuse?
+
 feature -- Specification
 
 	is_model_equal (other: like Current): BOOLEAN
@@ -366,6 +374,7 @@ feature -- Specification
 		end
 
 invariant
+	storage_initialized: has_storage
 	area_exists: area /= Void
 	lower_definition: lower_ = lower
 	upper_definition: upper = lower_ + sequence.count - 1

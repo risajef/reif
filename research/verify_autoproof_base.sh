@@ -18,7 +18,6 @@ proofs="$project/EIFGENs/base-safe-scoop/Proofs"
 mkdir -p "$logs"
 
 legacy_names=(
-  v_array.e
   v_doubly_linked_list_iterator.e
   v_linked_list_iterator.e
   v_hash_table_iterator.e
@@ -59,6 +58,7 @@ grep -Fq 'System Recompiled.' "$logs/compile.log" || {
 
 # These features must verify even while other obligations in their classes fail.
 proved_features=(
+  V_ARRAY.copy_
   V_ARRAY.make
   V_ARRAY.make_filled
   V_ARRAY.force
