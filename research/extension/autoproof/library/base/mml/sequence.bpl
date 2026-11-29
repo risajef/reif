@@ -187,6 +187,12 @@ function Seq#Front<T>(q: Seq T, upper: int): Seq T
 // { Seq#Take(q, upper) }
 { if 0 <= upper then Seq#Take(q, upper) else Seq#Empty() : Seq T } 
 axiom (forall<T> q: Seq T :: { Seq#Front(q, Seq#Length(q)) } Seq#Front(q, Seq#Length(q)) == q);
+axiom (forall<T> q: Seq T :: { Seq#Front(q, 0) } Seq#Front(q, 0) == Seq#Empty());
+// The next prefix appends the item at its one-based boundary.
+axiom (forall<T> q: Seq T, i: int ::
+  { Seq#Equal(Seq#Front(q, i), Seq#Extended(Seq#Front(q, i - 1), Seq#Item(q, i))) }
+  1 <= i && i <= Seq#Length(q)
+  ==> Seq#Equal(Seq#Front(q, i), Seq#Extended(Seq#Front(q, i - 1), Seq#Item(q, i))));
 
 // Suffix from lower
 function Seq#Tail<T>(q: Seq T, lower: int): Seq T

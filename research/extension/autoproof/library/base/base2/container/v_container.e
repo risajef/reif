@@ -63,27 +63,29 @@ feature -- Search
 			status: impure, nonvariant
 		local
 			it: V_ITERATOR [G]
-			s: MML_SEQUENCE [G]
 		do
 			from
 				it := new_cursor
-				create s
 			invariant
+				is_wrapped
 				1 <= it.index_ and it.index_ <= it.sequence.count + 1
-				s = it.sequence.front (it.index_ - 1)
-				Result = s.occurrences (v)
+				Result = it.sequence.front (it.index_ - 1).occurrences (v)
+				it.target = Current
+				it.inv_only ("subjects_definition", "target_bag_constraint")
 				it.is_wrapped
 				modify_model ("index_", it)
 			until
 				it.off
 			loop
+				check
+					prefix_step: it.sequence.front (it.index_) ~ (it.sequence.front (it.index_ - 1) & it.item)
+				end
 				if it.item = v then
 					Result := Result + 1
 				end
-				s := s & it.item
 				it.forth
 			variant
-				it.sequence.count - it.index_
+				it.sequence.count + 1 - it.index_
 			end
 			forget_iterator (it)
 		ensure
