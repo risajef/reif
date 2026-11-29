@@ -648,6 +648,8 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 			b: like buckets
 			it: V_LINKED_LIST_ITERATOR [MML_PAIR [K, V]]
 		do
+			check inv_only ("buckets_lower", "buckets_owned", "lists_definition", "buckets_count",
+				"buckets_content", "domain_not_too_small", "no_duplicates", "locked_definition", "locked_non_void", "items_locked") end
 			b := buckets
 			check lock.inv_only ("owns_definition") end
 			unwrap
@@ -656,9 +658,18 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 				i := 1
 			invariant
 				is_wrapped
+				b.is_wrapped
+				b.lower_ = 1
+				b.inv_only ("lower_definition", "upper_definition")
+				b.sequence = lists.old_
+				1 <= i and i <= b.sequence.count + 1
 				∀ j: 1 |..| b.sequence.count ¦ b.sequence [j].is_wrapped
 				lists.count = c
 				inv_only ("locked_definition")
+				lock.is_wrapped
+				lock.equivalence = lock.equivalence.old_
+				no_duplicates (locked.old_)
+				locked.old_ <= lock.locked
 				locked <= locked.old_
 				∀ x: locked ¦ map [x] = map.old_ [x]
 				∀ k: 1 |..| buckets_.old_.count ¦ ∀ l: 1 |..| buckets_.old_ [k].count ¦
@@ -673,7 +684,12 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 				invariant
 					is_wrapped
 					it.is_wrapped
+					it.target = b.sequence [i]
 					inv_only ("locked_definition")
+					lock.is_wrapped
+					lock.equivalence = lock.equivalence.old_
+					no_duplicates (locked.old_)
+					locked.old_ <= lock.locked
 					1 <= it.index_ and it.index_ <= b.sequence [i].count + 1
 					lists.count = c
 					∀ k: 1 |..| buckets_.old_.count ¦ ∀ l: 1 |..| buckets_.old_ [k].count ¦
@@ -687,6 +703,12 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 				loop
 					check it.inv_only ("sequence_definition") end
 					check lock.inv_only ("equivalence_definition") end
+					check original_bucket_key: it.item.left = (buckets_.old_ [i]) [it.index_] end
+					check original_key_not_copied: not map.domain [it.item.left] end
+					check original_key_was_locked: locked.old_ [it.item.left] end
+					check split_here: ∀ x: locked ¦ not lock.equivalence [it.item.left, x] end
+					check split_here: ∀ x: map.domain ¦ not it.item.left.is_model_equal (x) end
+					check split_here: not domain_has (it.item.left) end
 
 					simple_extend (it.item.right, it.item.left)
 					it.forth
