@@ -266,6 +266,9 @@ axiom (forall<T> s: Seq T, i: int, v: T :: { Seq#Item(Seq#Extended(s,v), i) }
 axiom (forall<T> s: Seq T ::
   { Seq#Extended(Seq#ButLast(s), Seq#Last(s)) }
   0 < Seq#Length(s) ==> Seq#Extended(Seq#ButLast(s), Seq#Last(s)) == s);
+axiom (forall<T> s: Seq T, v: T ::
+  { Seq#ButLast(Seq#Extended(s, v)) }
+  Seq#ButLast(Seq#Extended(s, v)) == s);
   
 // Keep insertion as a function application so indexed laws can match on i.
 function Seq#ExtendedAt<T>(s: Seq T, i: int, val: T): Seq T
@@ -292,6 +295,9 @@ axiom (forall<T> s: Seq T, v: T, i: int :: { Seq#Item(Seq#Prepended(s, v), i) }
 axiom (forall<T> s: Seq T, v: T ::
   { Seq#Prepended(s, v) }
   Seq#Equal(Seq#Prepended(s, v), Seq#ExtendedAt(s, 1, v)));
+axiom (forall<T> s: Seq T, v: T ::
+  { Seq#ButFirst(Seq#Prepended(s, v)) }
+  Seq#ButFirst(Seq#Prepended(s, v)) == s);
   
 // Concatenation of two sequences
 function Seq#Concat<T>(Seq T, Seq T): Seq T;

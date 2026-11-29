@@ -88,6 +88,8 @@ proved_features=(
   V_DOUBLY_LINKABLE.remove_right
   V_DOUBLY_LINKED_LIST.default_create
   V_DOUBLY_LINKED_LIST.extend_after
+  V_DOUBLY_LINKED_LIST.extend_back
+  V_DOUBLY_LINKED_LIST.extend_front
   V_DOUBLY_LINKED_LIST_ITERATOR.extend_left
   V_DOUBLY_LINKED_LIST_ITERATOR.extend_right
   V_HASH_TABLE.make
@@ -97,6 +99,8 @@ proved_features=(
   V_INTEGER_INTERVAL.count
   V_LINKED_LIST.default_create
   V_LINKED_LIST.extend_after
+  V_LINKED_LIST.extend_back
+  V_LINKED_LIST.extend_front
   V_LINKED_LIST_ITERATOR.extend_left
   V_LINKED_LIST_ITERATOR.extend_right
   V_LIST.remove_all
