@@ -232,6 +232,8 @@ feature -- Replacement
 			loop
 				check next_old_cell: rest = cells.old_ [cells.count + 1] end
 				remaining_cells := rest_cells.removed_at (1)
+				check split_here: remaining_cells ~ rest_cells.but_first end
+				check split_here: remaining_cells ~ cells.old_.tail (cells.count + 2) end
 				check
 					remaining_cells_exist: remaining_cells.non_void
 					remaining_cells_exclude_head: not remaining_cells.has (rest)
@@ -242,14 +244,18 @@ feature -- Replacement
 				next := rest.right
 				check next_in_remainder: rest_cells.count > 1 implies next = rest_cells [2] end
 				rest.put_right (first_cell)
+				check split_here: is_linked (remaining_cells) end
 				check split_here: True end
 				first_cell := rest
 				check cells.prepended (rest).range = cells.range & rest end
 				cells := cells.prepended (rest)
 				check old_prefix_step: cells.old_.front (cells.count) ~ (cells.old_.front (cells.count - 1) & rest) end
 				sequence := sequence.prepended (rest.item)
+				check split_here: inv_only ("cells_linked", "cells_first", "cells_last") end
+				check split_here: inv_only ("cells_domain", "sequence_implementation") end
 				rest := next
 				rest_cells := remaining_cells
+				check split_here: cells.old_.tail (cells.count + 1) = rest_cells end
 			variant
 				rest_cells.count
 			end
