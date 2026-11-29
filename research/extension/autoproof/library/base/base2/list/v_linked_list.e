@@ -199,7 +199,7 @@ feature -- Replacement
 			explicit: wrapping
 		local
 			rest, next: V_LINKABLE [G]
-			rest_cells: MML_SEQUENCE [V_LINKABLE [G]]
+			rest_cells, remaining_cells: MML_SEQUENCE [V_LINKABLE [G]]
 		do
 			lemma_cells_distinct
 			unwrap
@@ -216,6 +216,7 @@ feature -- Replacement
 				inv_only ("cells_domain", "first_cell_empty", "cells_exist", "sequence_implementation", "cells_linked", "cells_first", "cells_last")
 
 				rest_cells.non_void
+				rest_cells.no_duplicates
 				is_linked (rest_cells)
 				not rest_cells.is_empty implies rest = rest_cells.first and rest_cells.last.right = Void
 				rest_cells.is_empty = (rest = Void)
@@ -229,17 +230,30 @@ feature -- Replacement
 			until
 				rest = Void
 			loop
+				check next_old_cell: rest = cells.old_ [cells.count + 1] end
+				remaining_cells := rest_cells.removed_at (1)
+				check
+					remaining_cells_exist: remaining_cells.non_void
+					remaining_cells_exclude_head: not remaining_cells.has (rest)
+					remaining_cells_linked: is_linked (remaining_cells)
+					remaining_end_unchanged: not remaining_cells.is_empty implies remaining_cells.last.right = Void
+				end
+				check split_here: True end
 				next := rest.right
+				check next_in_remainder: rest_cells.count > 1 implies next = rest_cells [2] end
 				rest.put_right (first_cell)
+				check split_here: True end
 				first_cell := rest
 				check cells.prepended (rest).range = cells.range & rest end
 				cells := cells.prepended (rest)
+				check old_prefix_step: cells.old_.front (cells.count) ~ (cells.old_.front (cells.count - 1) & rest) end
 				sequence := sequence.prepended (rest.item)
 				rest := next
-				rest_cells := rest_cells.but_first
+				rest_cells := remaining_cells
 			variant
 				rest_cells.count
 			end
+			check split_here: True end
 			wrap
 		end
 
@@ -710,9 +724,7 @@ feature {V_CONTAINER, V_ITERATOR} -- Specificaton
 			cs.non_void
 			reads_field ("right", cs)
 		do
-			Result := ∀ i: 1 |..| cs.count ¦
-					∀ j: 1 |..| cs.count ¦
-						i + 1 = j implies cs [i].right = cs [j]
+			Result := ∀ i: 1 |..| (cs.count - 1) ¦ cs [i].right = cs [i + 1]
 		end
 
 invariant

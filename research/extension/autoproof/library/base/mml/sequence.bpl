@@ -219,6 +219,10 @@ function Seq#Tail<T>(q: Seq T, lower: int): Seq T
 // { Seq#Drop(q, lower - 1) }
 { if 1 <= lower then Seq#Drop(q, lower - 1) else q } 
 axiom (forall<T> q: Seq T :: { Seq#Tail(q, 1) } Seq#Tail(q, 1) == q);
+axiom (forall<T> q: Seq T, i: int ::
+  { Seq#ButFirst(Seq#Tail(q, i)) }
+  1 <= i && i <= Seq#Length(q)
+  ==> Seq#ButFirst(Seq#Tail(q, i)) == Seq#Tail(q, i + 1));
 axiom (forall<T> q: Seq T, lower: int, i: int ::
   { Seq#Item(Seq#Tail(q, lower), i) }
   1 <= lower && 1 <= i && lower + i - 1 <= Seq#Length(q)
