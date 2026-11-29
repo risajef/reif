@@ -85,12 +85,14 @@ proved_features=(
   V_DOUBLY_LINKABLE.remove_right
   V_DOUBLY_LINKED_LIST.default_create
   V_DOUBLY_LINKED_LIST_ITERATOR.extend_left
+  V_DOUBLY_LINKED_LIST_ITERATOR.extend_right
   V_HASH_TABLE.make
   V_HASH_TABLE.make_empty_buckets
   V_INTEGER_INTERVAL.make
   V_INTEGER_INTERVAL.count
   V_LINKED_LIST.default_create
   V_LINKED_LIST_ITERATOR.extend_left
+  V_LINKED_LIST_ITERATOR.extend_right
   V_MUTABLE_SEQUENCE.swap
   V_MUTABLE_SEQUENCE.reverse
   V_SPECIAL.copy_data

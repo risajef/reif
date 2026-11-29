@@ -244,8 +244,8 @@ axiom (forall<T> s: Seq T, i: int, v: T :: { Seq#Item(Seq#Extended(s,v), i) }
   (i == Seq#Length(s) + 1 ==> Seq#Item(Seq#Extended(s,v), i) == v) &&
   (i <= Seq#Length(s) ==> Seq#Item(Seq#Extended(s,v), i) == Seq#Item(s, i)));
   
-// Sequence with x inserted at position i
-function {: inline } Seq#ExtendedAt<T>(s: Seq T, i: int, val: T): Seq T
+// Keep insertion as a function application so indexed laws can match on i.
+function Seq#ExtendedAt<T>(s: Seq T, i: int, val: T): Seq T
 {
   Seq#Concat (Seq#Extended(Seq#Take(s, i - 1), val), Seq#Drop(s, i - 1))
 }
