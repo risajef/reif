@@ -216,37 +216,8 @@ feature {NONE} -- Basic operations
 
 			if attached {FEATURE_STONE} a_stone as s then
 				autoproof.add_feature (create {E2B_FEATURE_I}.make (s.e_feature.associated_feature_i))
-			elseif attached {CLASSI_STONE} a_stone as s then
-				load_class (s.class_i)
-			elseif attached {CLUSTER_STONE} a_stone as s then
-				if s.is_cluster then
-					load_cluster (s.cluster_i)
-				else
-					load_group (s.group)
-				end
-			elseif attached {DATA_STONE} a_stone as s then
-				if attached {LIST [CONF_GROUP]} s.data as g then
-					from
-						g.start
-					until
-						g.after
-					loop
-						if attached {CLUSTER_I} g.item_for_iteration as c then
-							load_cluster (c)
-						end
-						g.forth
-					end
-				end
 			else
-				across eiffel_universe.groups as g loop
-						-- Only load top-level clusters, as they are loaded recursively afterwards.
-					if
-						attached {CLUSTER_I} g as c and then
-						c.parent_cluster = Void
-					then
-						load_cluster (c)
-					end
-				end
+				(create {ES_AUTOPROOF_BENCH_HELPER}).load_class_targets (a_stone, autoproof)
 			end
 				-- disable_tool_button
 			create l_context
@@ -428,31 +399,6 @@ feature {ES_AUTOPROOF_TOOL_PANEL}
 			end
 		end
 
-
-	load_class (a_class: CLASS_I)
-			-- Load `a_class' for verification.
-		do
-			if a_class.is_compiled then
-				check a_class.compiled_class /= Void end
-				autoproof.add_class (create {E2B_CLASS_C}.make (a_class.compiled_class))
-			end
-		end
-
-	load_cluster (g: CLUSTER_I)
-			-- Load `g` for verification.
-		require
-			attached g
-		do
-			autoproof.add_group (g)
-		end
-
-	load_group (g: CONF_GROUP)
-			-- Load `g` for verification.
-		require
-			attached g
-		do
-			autoproof.add_group (g)
-		end
 
 feature -- Items
 

@@ -12,6 +12,11 @@ inherit
 
 	EB_SHARED_PIXMAPS
 
+	SHARED_EIFFEL_PROJECT
+		export
+			{NONE} all
+		end
+
 feature -- Verification
 
 	autoproof: E2B_AUTOPROOF
@@ -48,6 +53,42 @@ feature -- Verification
 		do
 			create l_stone.make (a_feature.e_feature)
 			autoproof_command.execute_with_stone (l_stone)
+		end
+
+feature {ES_AUTOPROOF_COMMAND, ES_PROOF2TEST_COMMAND} -- Target selection
+
+	load_class_targets (a_stone: STONE; a_verifier: E2B_AUTOPROOF)
+			-- Add the class or groups identified by `a_stone` to `a_verifier`.
+		do
+			if attached {CLASSI_STONE} a_stone as s then
+				if s.class_i.is_compiled then
+					check attached s.class_i.compiled_class as c then
+						a_verifier.add_class (create {E2B_CLASS_C}.make (c))
+					end
+				end
+			elseif attached {CLUSTER_STONE} a_stone as s then
+				if s.is_cluster then
+					a_verifier.add_group (s.cluster_i)
+				else
+					a_verifier.add_group (s.group)
+				end
+			elseif attached {DATA_STONE} a_stone as s then
+				if attached {LIST [CONF_GROUP]} s.data as groups then
+					from groups.start until groups.after loop
+						if attached {CLUSTER_I} groups.item_for_iteration as cluster then
+							a_verifier.add_group (cluster)
+						end
+						groups.forth
+					end
+				end
+			else
+				across eiffel_universe.groups as group loop
+						-- The verifier traverses subclusters itself.
+					if attached {CLUSTER_I} group as cluster and then cluster.parent_cluster = Void then
+						a_verifier.add_group (cluster)
+					end
+				end
+			end
 		end
 
 note
