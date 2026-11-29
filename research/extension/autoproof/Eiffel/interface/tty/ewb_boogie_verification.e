@@ -92,7 +92,7 @@ feature -- Verification request
 		end
 
 	enable_failure_status
-			-- Use the compiler's existing `-verify` failure exit status.
+			-- Use the compiler's failure exit status for unsuccessful verification.
 		do
 			is_failure_status_enabled := True
 		end
@@ -249,7 +249,7 @@ feature -- Execution
 				options.set_bulk_verification_enabled (False)
 				options.set_max_parallel_boogies (option_argument ("-forked", options.max_parallel_boogies).max (1))
 			end
-				-- Load the selection, or the entire project for a bare legacy command.
+				-- Load the selection, or the entire project for a bare command.
 			if selection.is_empty and groups.is_empty and
 				not is_cluster_collection_requested and not is_override_collection_requested
 			then

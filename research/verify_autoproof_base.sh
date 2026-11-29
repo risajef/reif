@@ -174,7 +174,7 @@ for class_file in "$class_root"/**/*.e; do
         solver_args=(-timeout "$base2_solver_timeout" -forked "$base2_forked_workers")
     fi
     timeout --kill-after=5s "${time_limit}s" "$ap_exe" -batch -config "$config" -project_path "$project" \
-        -autoproof "${solver_args[@]}" "$class_file" > "$log" 2>&1 || status=$?
+        -boogie "${solver_args[@]}" "$class_file" > "$log" 2>&1 || status=$?
     is_legacy=false
     for name in "${legacy_names[@]}"; do
         if [[ $name == "$class_name" ]]; then

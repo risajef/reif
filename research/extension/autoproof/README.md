@@ -46,20 +46,20 @@ tool installation and for linking the matching AutoProof support files.
 
 ## Verify from the command line
 
-Both command spellings run the same verifier. Use `-verify` once per
-argument, or put `-autoproof` last to pass a list of targets and settings.
-For example, these commands check the same feature.
+`-verify` and `-autoproof` are aliases for the same command. Place compiler
+options first, followed by either spelling and its targets and settings.
+Both spellings return a nonzero exit status when verification fails.
 
 ```sh
-ec -config project.ecf -verify printtime:false -verify MY_CLASS.my_feature
+ec -config project.ecf -verify printtime:false MY_CLASS.my_feature
 ec -config project.ecf -autoproof printtime:false MY_CLASS.my_feature
 ```
 
-Both accept class names, qualified feature names and Eiffel source paths.
+Targets can be class names, qualified feature names or Eiffel source paths.
 Use `group:name` to select a cluster or `collection:cluster` to select project
-clusters. `-boogie` also accepts the trailing argument list. Existing
-`-verify` scripts can continue to use its verification failure exit status.
-With `-autoproof` and `-boogie`, read the proof outcomes from the output.
+clusters. Repeated `-verify` arguments are accepted after the first spelling.
+`-boogie` accepts the same arguments and reports proof failures through its
+output while preserving the legacy process exit behavior.
 
 ## Split a long proof
 

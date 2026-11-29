@@ -21,7 +21,7 @@ do
 	project_dir=`dirname $project`
 	ecf_file=`basename $project`
 	cd $project_dir
-	$EC -batch -clean -verify collection:cluster -verify printtime:false -config ${ecf_file} 2>err_log.txt
+	$EC -batch -clean -config "${ecf_file}" -verify collection:cluster printtime:false 2>err_log.txt
 	if [ $? -ne 0 ]; then
 		echo "Verification failed: $project"
 		return_value=-1

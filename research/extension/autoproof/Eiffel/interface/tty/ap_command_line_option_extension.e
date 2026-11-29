@@ -39,9 +39,7 @@ feature -- Access
 			-- `unknown_option` if the option is not recognized.
 		do
 			Result :=
-				if o ~ name_verify then
-					1
-				elseif help.has (o) then
+				if help.has (o) then
 					all_arguments
 				else
 					unknown_option
@@ -53,8 +51,8 @@ feature -- Access
 		once
 			create Result.make (3)
 			Result [name_autoproof] := "verify specified components by AutoProof (takes the remaining arguments)"
-			Result [name_verify] := "verify specified components by AutoProof (one argument per option)"
-			Result [name_boogie] := "alias for autoproof"
+			Result [name_verify] := Result [name_autoproof]
+			Result [name_boogie] := "verify specified components and report proof failures in the output (takes the remaining arguments)"
 		end
 
 	command (o: READABLE_STRING_32; a: LIST [READABLE_STRING_32]): detachable E_CMD
@@ -63,8 +61,7 @@ feature -- Access
 			argument: READABLE_STRING_32
 		do
 			error := Void
-			is_verification_requested := o /~ name_verify
-			if o ~ name_verify then
+			if o /~ name_boogie then
 				autoproof_command.enable_failure_status
 			end
 			from a.start until a.after or attached error loop
@@ -72,6 +69,8 @@ feature -- Access
 				a.forth
 				if argument.is_empty then
 					error := locale.translation_in_context ("Empty AutoProof argument.", "command.autoproof")
+				elseif argument ~ "-verify" or else argument ~ "-autoproof" then
+						-- Accept the older repeated option form as well.
 				elseif argument.starts_with ("-") then
 					autoproof_command.add_legacy_option (argument)
 					if not a.after and then a.item.is_integer then
@@ -82,13 +81,12 @@ feature -- Access
 					parse (argument, {E2B_SHARED_CONTEXT}.options)
 				else
 					autoproof_command.add_selection (argument)
-					is_verification_requested := True
 				end
 				if attached error as e then
 					error := locale.formatted_string (locale.translation_in_context ("Error in AutoProof argument %"$1%": $2", "command.autoproof"), argument, e)
 				end
 			end
-			if not attached error and is_verification_requested then
+			if not attached error then
 				Result := autoproof_command
 			end
 		end
@@ -101,11 +99,6 @@ feature {NONE} -- Query
 			Result := argument.count >= 3 and then argument [1].is_alpha and then
 				argument [2] = ':' and then (argument [3] = '/' or argument [3] = '\')
 		end
-
-feature {NONE} -- Status report
-
-	is_verification_requested: BOOLEAN
-			-- Has verification been requested in the most recent option?
 
 feature {NONE} -- Modification
 
@@ -128,10 +121,7 @@ feature {NONE} -- Modification
 				error := locale.translation_in_context ("Empty feature name.", "command.autoproof")
 			else
 				autoproof_command.add_feature (input.tail (input.count - dot_index), input.substring (delimiter_index + 1, dot_index - 1))
-				is_verification_requested := True
 			end
-		ensure
-			attached error or is_verification_requested
 		end
 
 	add_class (c: READABLE_STRING_32)
@@ -141,10 +131,8 @@ feature {NONE} -- Modification
 			not c.is_empty
 		do
 			autoproof_command.add_class (c)
-			is_verification_requested := True
 		ensure
 			not attached error
-			is_verification_requested
 		end
 
 	add_group (g: READABLE_STRING_32)
@@ -154,10 +142,8 @@ feature {NONE} -- Modification
 			not g.is_empty
 		do
 			autoproof_command.add_group (g)
-			is_verification_requested := True
 		ensure
 			not attached error
-			is_verification_requested
 		end
 
 feature {NONE} -- Input
@@ -267,10 +253,8 @@ feature {NONE} -- Basic operations
 				if attached value_from_list (collection_values, input, delimiter_index, False) as v then
 					if v = cluster_string then
 						autoproof_command.add_cluster_collection
-						is_verification_requested := True
 					elseif v = override_string then
 						autoproof_command.add_override_collection
-						is_verification_requested := True
 					else
 						check is_collection_known: False end
 					end

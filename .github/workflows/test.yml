@@ -91,7 +91,7 @@ jobs:
           cd "$project"
           config="$AP/library/base/base-scoop-safe.ecf"
           target="$AP/library/base/base2/cell/v_cell.e"
-          "$AP_EXE" -batch -verify printtime:false -verify "$target" -config "$config" > verify.log 2>&1
+          "$AP_EXE" -batch -config "$config" -verify printtime:false "$target" > verify.log 2>&1
           "$AP_EXE" -batch -config "$config" -autoproof printtime:false "$target" > autoproof.log 2>&1
           for command in verify autoproof; do
             sed -n '/^======================================$/,$p' "$command.log" > "$command.proof"

@@ -31,7 +31,7 @@ if not exist "%EC%" (
 )
 
 for /r %%# in (*.ecf) do (
-	%EC% -batch -clean -verify collection:cluster -verify printtime:false -config %%# 2> %%~dpn#.log
+	%EC% -batch -clean -config "%%#" -verify collection:cluster printtime:false 2> %%~dpn#.log
 	call set "ECF=%%#"
 	if ERRORLEVEL 1 (
 		call echo Verification failed: %%ECF:CD\=%%

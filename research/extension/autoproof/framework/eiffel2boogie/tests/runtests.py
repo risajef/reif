@@ -67,7 +67,7 @@ def run_test(directory, options, compiler, args):
         raise ValueError("fixture contains no Eiffel classes")
     output_path = Path("autoproof_output.txt")
     status = execute(
-        compiler + ["-autoproof", "-noprinttime", *options, *classes],
+        compiler + ["-boogie", "-noprinttime", *options, *classes],
         output_path, args.test_timeout,
     )
     full_output = output_path.read_text(errors="replace")
