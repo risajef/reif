@@ -65,6 +65,7 @@ feature -- Replacement
 			right_wrapped: attached right as r implies r.is_wrapped
 			segment_start: front.left = Void
 			segment_end: back.right = Void
+			detached_segment: front /= Current and back /= Current and back /= right
 		do
 			unwrap_all (
 				create {MML_SET [ANY]}

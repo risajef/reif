@@ -568,7 +568,7 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 			observers_open: ∀ o: observers ¦ o.is_open
 			new_is_wrapped: new.is_wrapped
 
-			new_not_current: new /= Current
+			new_not_in_list: not cells.has (new)
 			index_in_domain: 1 <= index_ and index_ <= cells.count
 			c_in_list: cells [index_] = c
 			new_right_void: new.right = Void
