@@ -296,6 +296,8 @@ feature -- Extension
 
 	extend_back (v: G)
 			-- Insert `v' at the back.
+		note
+			split_invariants: "not_observer", "cells_domain", "sequence_implementation", "cells_linked", "cells_first", "cells_last", "A2"
 		local
 			cell: V_DOUBLY_LINKABLE [G]
 		do
@@ -309,11 +311,13 @@ feature -- Extension
 					check from_condition: False then end
 				end
 			end
+			check split_here: cell.right = Void end
 			last_cell := cell
 			count_ := count_ + 1
 
 			cells := cells & cell
 			sequence := sequence & v
+			check split_here: cells.but_last ~ cells.old_ end
 		ensure then
 			cells_preserved: old cells ~ cells.but_last
 		end
