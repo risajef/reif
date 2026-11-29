@@ -17,6 +17,7 @@ frozen class
 inherit
 	V_LIST [G]
 		redefine
+			default_create,
 			first,
 			last,
 			new_cursor,
@@ -25,6 +26,15 @@ inherit
 		end
 
 feature -- Initialization
+
+	default_create
+			-- Create an empty list.
+		note
+			status: creator
+		do
+			create cells
+			create sequence
+		end
 
 	copy_ (other: V_LIST [G])
 			-- Initialize by copying all the items of `other'.

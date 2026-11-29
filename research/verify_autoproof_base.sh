@@ -69,9 +69,11 @@ proved_features=(
   V_ARRAY2.row_index
   V_ARRAY2.column_index
   V_DOUBLY_LINKABLE.remove_right
+  V_DOUBLY_LINKED_LIST.default_create
   V_DOUBLY_LINKED_LIST_ITERATOR.extend_left
   V_INTEGER_INTERVAL.make
   V_INTEGER_INTERVAL.count
+  V_LINKED_LIST.default_create
   V_LINKED_LIST_ITERATOR.extend_left
   V_MUTABLE_SEQUENCE.swap
   V_MUTABLE_SEQUENCE.reverse
