@@ -10,6 +10,7 @@ feature {NONE} -- Test driver
 		local
 			l_values: ARRAY [INTEGER]
 			l_snapshot: MML_SEQUENCE [INTEGER]
+			l_removed: MML_SEQUENCE [INTEGER]
 			l_items: MML_SET [INTEGER]
 			l_sum: INTEGER
 		do
@@ -26,6 +27,10 @@ feature {NONE} -- Test driver
 				l_items := l_values.to_mml_set
 				check set_deduplicates: l_items.count = 2 end
 				check empty_snapshot: (create {ARRAY [INTEGER]}.make_empty).to_mml_sequence.is_empty end
+				l_removed := (<<1, 2, 3>>).to_mml_sequence.removed_at (3)
+				check removed_last: l_removed.count = 2 and then l_removed [1] = 1 and then l_removed [2] = 2 end
+				l_removed := (<<1, 2, 3>>).to_mml_sequence.removed_at (1)
+				check removed_first: l_removed.count = 2 and then l_removed [1] = 2 and then l_removed [2] = 3 end
 			else
 				replace_first (l_values, 8, 9)
 			end

@@ -297,7 +297,7 @@ feature -- Decomposition
 			-- check is_executable: False then end
 			create a.make (1, array.count - 1)
 			-- a.array_copy_range (array, 1, i - 1, 1)
-			a.area.copy_data(array.area, 1 - array.lower, 1 - a.lower, i)
+			a.area.copy_data(array.area, 1 - array.lower, 1 - a.lower, i - 1)
 
 			-- a.array_copy_range (array, i + 1, array.count, i)
             a.area.copy_data(array.area, i + 1 - array.lower, i - a.lower, array.count - i)
