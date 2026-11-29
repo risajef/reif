@@ -168,87 +168,6 @@ feature -- Execution
 				options.set_full_mcdc_test_generation_enabled (True)
 			end
 
-			if user_options.has ("-twostep") then
-				options.set_two_step_verification_enabled (True)
-			elseif has_option ("-notwostep") then
-				options.set_two_step_verification_enabled (False)
-			end
-			if has_option ("-postpredicate") then
-				options.set_postcondition_predicate_enabled (True)
-			elseif has_option ("-nopostpredicate") then
-				options.set_postcondition_predicate_enabled (False)
-			end
-			if has_option ("-overflow") then
-				options.set_checking_overflow (True)
-			elseif has_option ("-nooverflow") then
-				options.set_checking_overflow (False)
-			end
-			if has_option ("-trigger") then
-				options.set_generating_triggers (True)
-			elseif has_option ("-notrigger") then
-				options.set_generating_triggers (False)
-			end
-			if has_option ("-arithtrigger") then
-				options.set_triggering_on_arithmetic (True)
-			elseif has_option ("-noarithtrigger") then
-				options.set_triggering_on_arithmetic (False)
-			end
-			if has_option ("-arithfresh") then
-				options.set_arithmetic_extracted (True)
-			elseif has_option ("-noarithfresh") then
-				options.set_arithmetic_extracted (False)
-			end
-			if has_option ("-independent") then
-				options.set_inv_check_independent (True)
-			elseif has_option ("-noindependent") then
-				options.set_inv_check_independent (False)
-			end
-			if has_option ("-nonvariant") then
-				options.set_ignoring_nonvariant (False)
-			elseif has_option ("-nononvariant") then
-				options.set_ignoring_nonvariant (True)
-			end
-			if has_option ("-autounroll") then
-				options.set_automatic_loop_unrolling_enabled (True)
-			elseif has_option ("-noautounroll") then
-				options.set_automatic_loop_unrolling_enabled (False)
-			end
-			if has_option ("-unrolldepth") then
-				options.set_loop_unrolling_depth (option_argument ("-unrolldepth", options.loop_unrolling_depth).max (0))
-			end
-			if has_option ("-autoinline") then
-				options.set_automatic_inlining_enabled (True)
-			elseif has_option ("-noautoinline") then
-				options.set_automatic_inlining_enabled (False)
-			end
-			if has_option ("-inlinedepth") then
-				options.set_max_recursive_inlining_depth (option_argument ("-inlinedepth", options.max_recursive_inlining_depth).max (0))
-			end
-			if has_option ("-ownership") then
-				options.set_ownership_enabled (True)
-			elseif has_option ("-noownership") then
-				options.set_ownership_enabled (False)
-			end
-			if has_option ("-scdefaults") then
-				options.set_ownership_defaults_enabled (True)
-			elseif has_option ("-noscdefaults") then
-				options.set_ownership_defaults_enabled (False)
-			end
-			if has_option ("-timeout") then
-				options.set_is_enforcing_timeout (True)
-				options.set_timeout (option_argument ("-timeout", options.timeout))
-			end
-			if has_option ("-printtime") then
-				options.set_print_time (True)
-			elseif has_option ("-noprinttime") then
-				options.set_print_time (False)
-			end
-			if has_option ("-bulk") then
-				options.set_bulk_verification_enabled (True)
-			elseif has_option ("-forked") then
-				options.set_bulk_verification_enabled (False)
-				options.set_max_parallel_boogies (option_argument ("-forked", options.max_parallel_boogies).max (1))
-			end
 				-- Load the selection, or the entire project for a bare command.
 			if selection.is_empty and groups.is_empty and
 				not is_cluster_collection_requested and not is_override_collection_requested
@@ -259,7 +178,7 @@ feature -- Execution
 				load_groups
 			end
 
-			if is_html or has_option ("-html") then
+			if is_html then
 				create html_writer
 				html_writer.print_header
 				autoproof.add_notification (agent html_writer.print_verification_result (?))
@@ -286,7 +205,7 @@ feature -- Execution
 				html_writer.print_footer
 			end
 
-			if is_measured or has_option ("-measure") then
+			if is_measured then
 				if attached html_writer then
 					output_window.add ("<p>Total time: " + l_duration.out + "</p>")
 				else

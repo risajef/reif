@@ -84,21 +84,6 @@ jobs:
           test -x EIFGENs/batch/W_code/ecb
           echo "AP_EXE=$(pwd)/EIFGENs/batch/W_code/ecb" >> "$GITHUB_ENV"
 
-      - name: Compare AutoProof command spellings
-        timeout-minutes: 3
-        run: |
-          project=$(mktemp -d)
-          cd "$project"
-          config="$AP/library/base/base-scoop-safe.ecf"
-          target="$AP/library/base/base2/cell/v_cell.e"
-          "$AP_EXE" -batch -config "$config" -verify printtime:false "$target" > verify.log 2>&1
-          "$AP_EXE" -batch -config "$config" -autoproof printtime:false "$target" > autoproof.log 2>&1
-          for command in verify autoproof; do
-            sed -n '/^======================================$/,$p' "$command.log" > "$command.proof"
-            grep -Fxq 'Successfully verified.' "$command.proof"
-          done
-          diff -u verify.proof autoproof.proof
-
       - name: Compile GUI target
         timeout-minutes: 15
         run: |
@@ -171,6 +156,27 @@ jobs:
           cd $AP/test/precomp
           $AP_EXE -config test_precomp.ecf -precompile -c_compile
           $AP_EXE -config test_precomp-safe.ecf -precompile -c_compile
+
+      - name: Compare AutoProof aliases and settings
+        if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}
+        timeout-minutes: 5
+        run: |
+          project=$(mktemp -d)
+          cd "$project"
+          config="$AP/framework/eiffel2boogie/tests/tests.ecf"
+          "$AP_EXE" -batch -config "$config" -verify -printtime printtime:false -verify PROOF_SPLIT.proved_check > verify.log 2>&1
+          "$AP_EXE" -batch -config "$config" -autoproof printtime:true -noprinttime PROOF_SPLIT.proved_check > autoproof.log 2>&1
+          for command in verify autoproof; do
+            sed -n '/^======================================$/,$p' "$command.log" > "$command.proof"
+            grep -Fxq 'Successfully verified.' "$command.proof"
+            status=0
+            "$AP_EXE" -batch -config "$config" "-$command" printtime:false PROOF_SPLIT.unproved_check > "$command.failed" 2>&1 || status=$?
+            test "$status" -ne 0
+            grep -Fxq 'Error code: APVF' "$command.failed"
+            printf '%s\n' "$status" > "$command.status"
+          done
+          diff -u verify.proof autoproof.proof
+          diff -u verify.status autoproof.status
 
       - name: Run tests using AutoTest
         if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}

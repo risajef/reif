@@ -26,14 +26,11 @@ case "$scope" in
     *) printf 'Unknown verification scope: %s\n' "$scope" >&2; exit 2 ;;
 esac
 class_solver_args=()
-feature_solver_args=()
 if [[ -n $solver_timeout ]]; then
     class_solver_args=(-timeout "$solver_timeout")
-    feature_solver_args=(-verify "timeout:$solver_timeout")
 fi
 if [[ -n $forked_workers ]]; then
     class_solver_args+=(-forked "$forked_workers")
-    feature_solver_args+=(-verify bulk:false -verify "forks:$forked_workers")
 fi
 config="$base_dir/base-scoop-safe.ecf"
 run_dir="$PWD/base-verification"
@@ -128,7 +125,7 @@ for feature in "${proved_features[@]}"; do
         V_ARRAY.make*|V_ARRAY.index_set|V_ARRAY2.make*|V_ARRAY2.*_index|V_INTEGER_INTERVAL.*) overflow=true ;;
     esac
     if ! timeout --kill-after=5s "${class_timeout}s" "$ap_exe" -batch -config "$config" -project_path "$project" \
-        -verify printtime:false -verify "overflow:$overflow" "${feature_solver_args[@]}" -verify "$feature" > "$log" 2>&1 ||
+        -verify printtime:false "overflow:$overflow" "${class_solver_args[@]}" "$feature" > "$log" 2>&1 ||
         ! grep -Fq "$feature" "$log" ||
         ! grep -Fxq 'Successfully verified.' "$log" ||
         grep -qE '^(Verification failed|AutoProof error\.|Inconclusive result)' "$log"; then

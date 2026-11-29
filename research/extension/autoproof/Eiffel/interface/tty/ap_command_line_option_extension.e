@@ -59,6 +59,7 @@ feature -- Access
 			-- Register `a` with the same verifier for each command spelling.
 		local
 			argument: READABLE_STRING_32
+			legacy_value: detachable READABLE_STRING_32
 		do
 			error := Void
 			if o /~ name_boogie then
@@ -72,11 +73,12 @@ feature -- Access
 				elseif argument ~ "-verify" or else argument ~ "-autoproof" then
 						-- Accept the older repeated option form as well.
 				elseif argument.starts_with ("-") then
-					autoproof_command.add_legacy_option (argument)
-					if not a.after and then a.item.is_integer then
-						autoproof_command.add_legacy_option (a.item)
+					legacy_value := Void
+					if not a.after and then a.item.is_integer_32 then
+						legacy_value := a.item
 						a.forth
 					end
+					parse_legacy_option (argument, legacy_value, {E2B_SHARED_CONTEXT}.options)
 				elseif argument.index_of (delimiter, 1) > 0 and then not is_drive_path (argument) then
 					parse (argument, {E2B_SHARED_CONTEXT}.options)
 				else
@@ -276,59 +278,113 @@ feature {NONE} -- Basic operations
 					n <= 0
 				then
 					error := conf_interface_names.e_parse_string_invalid_value (option, s, <<"1 .. " + {INTEGER_32}.max_value.out>>)
-				elseif option = option_forks then
-					options.set_max_parallel_boogies (n)
-				elseif option = option_inlining_depth then
-					options.set_max_recursive_inlining_depth (n)
-				elseif option = option_timeout then
-					options.set_is_enforcing_timeout (True)
-					options.set_timeout (n)
-				elseif option = option_unrolling_depth then
-					options.set_loop_unrolling_depth (n)
 				else
-					check is_setting_known: False end
+					apply_integer_option (option, n, options)
 				end
 			elseif attached value_from_list (boolean_values, input, delimiter_index, True) as v then
 					-- Boolean setting.
 				b := v = true_string
-				if option = option_arithmetic_fresh then
-					options.set_arithmetic_extracted (b)
-				elseif option = option_arithmetic_trigger then
-					options.set_triggering_on_arithmetic (b)
-				elseif option = option_auto_inlining then
-					options.set_automatic_inlining_enabled (b)
-				elseif option = option_auto_unrolling then
-					options.set_automatic_loop_unrolling_enabled (b)
-				elseif option = option_bulk then
-					options.set_bulk_verification_enabled (b)
-				elseif option = option_html then
-					autoproof_command.set_html (b)
-				elseif option = option_independent_invariant_check then
-					options.set_inv_check_independent (b)
-				elseif option = option_measure then
-					autoproof_command.set_measured (b)
-				elseif option = option_nonvariant then
-					options.set_ignoring_nonvariant (not b)
-				elseif option = option_overflow then
-					options.set_checking_overflow (b)
-				elseif option = option_ownership then
-					options.set_ownership_enabled (b)
-				elseif option = option_postcondition_predicate then
-					options.set_postcondition_predicate_enabled (b)
-				elseif option = option_print_time then
-					options.set_print_time (b)
-				elseif option = option_semantic_collaboration_defaults then
-					options.set_ownership_defaults_enabled (b)
-				elseif option = option_trigger then
-					options.set_generating_triggers (b)
-				elseif option = option_two_step then
-					options.set_two_step_verification_enabled (b)
-				else
-					check is_setting_known: False end
-				end
+				apply_boolean_option (option, b, options)
 			else
 				error := conf_interface_names.e_parse_string_invalid_value
 					(option, input.substring (delimiter_index + 1, input.count), boolean_values)
+			end
+		end
+
+	parse_legacy_option (argument: READABLE_STRING_32; value: detachable READABLE_STRING_32; options: E2B_OPTIONS)
+			-- Normalize legacy verifier settings and pass specialized flags to the command.
+		local
+			key: READABLE_STRING_32
+			setting: INTEGER
+		do
+			key := argument.substring (2, argument.count)
+			if attached value as v then
+				setting := v.to_integer_32
+			end
+			if key.same_string (option_timeout) then
+				apply_integer_option (key, if value /= Void then setting else options.timeout end, options)
+			elseif key.same_string (option_inlining_depth) then
+				apply_integer_option (key, if value /= Void then setting.max (0) else options.max_recursive_inlining_depth end, options)
+			elseif key.same_string (option_unrolling_depth) then
+				apply_integer_option (key, if value /= Void then setting.max (0) else options.loop_unrolling_depth end, options)
+			elseif key.same_string ("forked") then
+				apply_boolean_option (option_bulk, False, options)
+				apply_integer_option (option_forks, if value /= Void then setting.max (1) else options.max_parallel_boogies end, options)
+			elseif is_boolean_option (key) then
+				apply_boolean_option (key, True, options)
+			elseif key.count > 2 and then key.starts_with ("no") and then attached key.substring (3, key.count) as k and then is_boolean_option (k) then
+				apply_boolean_option (k, False, options)
+			else
+				autoproof_command.add_legacy_option (argument)
+				if attached value as v then
+					autoproof_command.add_legacy_option (v)
+				end
+			end
+		end
+
+	is_boolean_option (key: READABLE_STRING_32): BOOLEAN
+			-- Does `key` name a recognized boolean setting?
+		do
+			Result := not key.same_string (option_class) and then not key.same_string (option_collection) and then not key.same_string (option_feature) and then
+				not key.same_string (option_group) and then not key.same_string (option_forks) and then not key.same_string (option_inlining_depth) and then
+				not key.same_string (option_timeout) and then not key.same_string (option_unrolling_depth) and then
+				(across keys as known some known.same_string (key) end)
+		end
+
+	apply_integer_option (option: READABLE_STRING_32; value: INTEGER; options: E2B_OPTIONS)
+			-- Apply an integer setting in either argument syntax.
+		do
+			if option.same_string (option_forks) then
+				options.set_max_parallel_boogies (value)
+			elseif option.same_string (option_inlining_depth) then
+				options.set_max_recursive_inlining_depth (value)
+			elseif option.same_string (option_timeout) then
+				options.set_is_enforcing_timeout (True)
+				options.set_timeout (value)
+			elseif option.same_string (option_unrolling_depth) then
+				options.set_loop_unrolling_depth (value)
+			else
+				check is_setting_known: False end
+			end
+		end
+
+	apply_boolean_option (option: READABLE_STRING_32; b: BOOLEAN; options: E2B_OPTIONS)
+			-- Apply a boolean setting in either argument syntax.
+		do
+			if option.same_string (option_arithmetic_fresh) then
+				options.set_arithmetic_extracted (b)
+			elseif option.same_string (option_arithmetic_trigger) then
+				options.set_triggering_on_arithmetic (b)
+			elseif option.same_string (option_auto_inlining) then
+				options.set_automatic_inlining_enabled (b)
+			elseif option.same_string (option_auto_unrolling) then
+				options.set_automatic_loop_unrolling_enabled (b)
+			elseif option.same_string (option_bulk) then
+				options.set_bulk_verification_enabled (b)
+			elseif option.same_string (option_html) then
+				autoproof_command.set_html (b)
+			elseif option.same_string (option_independent_invariant_check) then
+				options.set_inv_check_independent (b)
+			elseif option.same_string (option_measure) then
+				autoproof_command.set_measured (b)
+			elseif option.same_string (option_nonvariant) then
+				options.set_ignoring_nonvariant (not b)
+			elseif option.same_string (option_overflow) then
+				options.set_checking_overflow (b)
+			elseif option.same_string (option_ownership) then
+				options.set_ownership_enabled (b)
+			elseif option.same_string (option_postcondition_predicate) then
+				options.set_postcondition_predicate_enabled (b)
+			elseif option.same_string (option_print_time) then
+				options.set_print_time (b)
+			elseif option.same_string (option_semantic_collaboration_defaults) then
+				options.set_ownership_defaults_enabled (b)
+			elseif option.same_string (option_trigger) then
+				options.set_generating_triggers (b)
+			elseif option.same_string (option_two_step) then
+				options.set_two_step_verification_enabled (b)
+			else
+				check is_setting_known: False end
 			end
 		end
 

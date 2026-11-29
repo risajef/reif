@@ -57,7 +57,8 @@ ec -config project.ecf -autoproof printtime:false MY_CLASS.my_feature
 
 Targets can be class names, qualified feature names or Eiffel source paths.
 Use `group:name` to select a cluster or `collection:cluster` to select project
-clusters. Repeated `-verify` arguments are accepted after the first spelling.
+clusters. Shared settings accept key-value and legacy flag syntax. When a
+setting appears more than once, its last value wins. Repeated `-verify` arguments are accepted after the first spelling.
 `-boogie` accepts the same arguments and reports proof failures through its
 output while preserving the legacy process exit behavior.
 
