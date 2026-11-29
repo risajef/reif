@@ -37,8 +37,7 @@ feature {NONE} -- Initialization
 		do
 			lock := l
 			set_subjects (create {MML_SET [ANY]}.singleton (l))
-			make_empty_buckets (default_capacity)
-			l.add_client (Current)
+			make_empty_buckets (default_capacity, True)
 		ensure then
 			map_empty: map.is_empty
 			lock_set: lock = l
@@ -65,7 +64,7 @@ feature -- Initialization
 			if other /= Current then
 				unwrap
 				check other.inv_only ("items_locked", "locked_definition", "buckets_owned", "buckets_count", "buckets_non_empty", "lists_definition", "no_duplicates") end
-				make_empty_buckets (other.capacity)
+				make_empty_buckets (other.capacity, False)
 
 				from
 					it := other.new_cursor
@@ -250,7 +249,7 @@ feature -- Removal
 			explicit: wrapping
 		do
 			unwrap
-			make_empty_buckets (default_capacity)
+			make_empty_buckets (default_capacity, False)
 		end
 
 feature {NONE} -- Performance parameters
@@ -403,17 +402,23 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 				list.cells.has (Result) and list.cells.has (r) and k.is_model_equal (r.item.left)
 		end
 
-	make_empty_buckets (n: INTEGER)
-			-- Create an empty set with `buckets' of size `n'.
+	make_empty_buckets (n: INTEGER; register_client: BOOLEAN)
+			-- Create an empty table with `buckets' of size `n'.
+			-- Register a new table with its lock before closing it.
 		require
 			open: is_open
 			n_positive: n > 0
 			no_iterators: observers.is_empty
-			inv_only ("lock_exists", "subjects_definition", "A2")
+			inv_only ("lock_exists", "subjects_definition")
+			lock_wrapped_for_registration: register_client implies lock.is_wrapped
+			already_registered: not register_client implies inv_only ("A2")
 		local
 			i: INTEGER
 		do
 			create buckets.make (1, n)
+			if register_client then
+				lock.add_client (Current)
+			end
 			check buckets.inv_only ("owns_definition"); buckets.area.inv_only ("default_owns") end
 			from
 				i := 1
@@ -446,7 +451,14 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 			map_effect: map.is_empty
 			locked_effect: locked.is_empty
 			capacity_effect: lists.count = n
+			lock_wrapped_after_registration: register_client implies lock.is_wrapped
+			lock_observers_effect: register_client implies lock.observers = old lock.observers & Current
 			modify_field (["buckets", "count_", "map", "lists", "buckets_", "locked", "bag", "owns", "closed"], Current)
+			modify_model ("observers", if register_client then
+				create {MML_SET [V_HASH_LOCK [K]]}.singleton (lock)
+			else
+				create {MML_SET [V_HASH_LOCK [K]]}
+			end)
 		end
 
 	remove_at (it: V_HASH_TABLE_ITERATOR [K, V])
@@ -620,7 +632,7 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 			b := buckets
 			check lock.inv_only ("owns_definition") end
 			unwrap
-			make_empty_buckets (c)
+			make_empty_buckets (c, False)
 			from
 				i := 1
 			invariant

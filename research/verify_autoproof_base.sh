@@ -85,6 +85,7 @@ proved_features=(
   V_DOUBLY_LINKABLE.remove_right
   V_DOUBLY_LINKED_LIST.default_create
   V_DOUBLY_LINKED_LIST_ITERATOR.extend_left
+  V_HASH_TABLE.make
   V_HASH_TABLE.make_empty_buckets
   V_INTEGER_INTERVAL.make
   V_INTEGER_INTERVAL.count
