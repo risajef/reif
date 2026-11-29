@@ -548,6 +548,8 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 
 	extend_after (new, c: V_LINKABLE [G]; index_: INTEGER)
 			-- Add a new cell with value `v' after `c'.
+		note
+			split_invariants: "not_observer", "cells_domain", "sequence_implementation", "cells_linked", "cells_last", "A2"
 		require
 			wrapped: is_wrapped
 			observers_open: ∀ o: observers ¦ o.is_open
@@ -569,6 +571,7 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 				new.put_right (c.right)
 			end
 			c.put_right (new)
+			check split_here: True end
 			count_ := count_ + 1
 
 			cells := cells.extended_at (index_ + 1, new)
@@ -579,6 +582,7 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 				successor_preserved: index_ + 1 < cells.count implies new.right = cells [index_ + 2]
 			end
 			wrap
+			check split_here: True end
 		ensure
 			sequence ~ old sequence.extended_at (index_ + 1, new.item)
 			cells ~ old cells.extended_at (index_ + 1, new)
