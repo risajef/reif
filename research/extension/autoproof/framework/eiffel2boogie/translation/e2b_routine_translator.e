@@ -938,6 +938,7 @@ feature -- Translation: Functions
 			l_forall: IV_FORALL
 			l_fcall: IV_FUNCTION_CALL
 			l_translator: E2B_CONTRACT_EXPRESSION_TRANSLATOR
+			l_default_creator_frame: BOOLEAN
 		do
 			set_context (a_feature, a_type)
 			current_feature.set_up_byte_context (current_type)
@@ -981,6 +982,7 @@ feature -- Translation: Functions
 						-- Missing modify clause: apply defaults
 					if not a_feature.has_return_value then
 						l_exprs.full_objects.extend (create {IV_ENTITY}.make ("current", types.ref))
+						l_default_creator_frame := a_feature.is_creator_of_class (a_type.base_class)
 					end
 				elseif a_feature.has_return_value and not a_feature.is_impure and not is_pure (l_exprs) then
 						-- Only impure functions are allowed to have modify clauses
@@ -988,25 +990,30 @@ feature -- Translation: Functions
 				end
 			end
 
-				-- Definitional axiom
-				-- (forall args :: frame_defintition (f (args)))
-			create l_fcall.make (l_function.name, types.frame)
-			across l_function.arguments as a loop
-				l_fcall.add_argument (a.entity)
-			end
-			if a_read and not a_feature.is_invariant_unfriendly then
-				create l_forall.make (factory.implies_ (
-						factory.is_heap (l_translator.entity_mapping.heap),
-						frame_definition (l_exprs, l_fcall, <<factory.entity ("closed", types.field (types.bool)), factory.entity ("owner", types.field (types.ref))>>)))
+			if l_default_creator_frame then
+					-- Allocation gives the caller write access to the new object.
+					-- Reuse the singleton frame so the solver can match that access at the call.
+				l_function.set_body (factory.function_call ("Frame#Singleton", <<l_exprs.full_objects.first>>, types.frame))
 			else
-				create l_forall.make (factory.implies_ (
-						factory.is_heap (l_translator.entity_mapping.heap),
-						frame_definition (l_exprs, l_fcall, <<>>)))
+					-- Definitional axiom for read and write frames.
+				create l_fcall.make (l_function.name, types.frame)
+				across l_function.arguments as a loop
+					l_fcall.add_argument (a.entity)
+				end
+				if a_read and not a_feature.is_invariant_unfriendly then
+					create l_forall.make (factory.implies_ (
+							factory.is_heap (l_translator.entity_mapping.heap),
+							frame_definition (l_exprs, l_fcall, <<factory.entity ("closed", types.field (types.bool)), factory.entity ("owner", types.field (types.ref))>>)))
+				else
+					create l_forall.make (factory.implies_ (
+							factory.is_heap (l_translator.entity_mapping.heap),
+							frame_definition (l_exprs, l_fcall, <<>>)))
+				end
+				across l_function.arguments as a loop
+					l_forall.add_bound_variable (a.entity)
+				end
+				boogie_universe.add_declaration (create {IV_AXIOM}.make (l_forall))
 			end
-			across l_function.arguments as a loop
-				l_forall.add_bound_variable (a.entity)
-			end
-			boogie_universe.add_declaration (create {IV_AXIOM}.make (l_forall))
 
 		end
 

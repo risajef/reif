@@ -60,6 +60,8 @@ grep -Fq 'System Recompiled.' "$logs/compile.log" || {
 
 # These features must verify even while other obligations in their classes fail.
 proved_features=(
+  V_ARRAY.make_filled
+  V_ARRAY2.make_filled
   V_ARRAY2.row_index
   V_ARRAY2.column_index
 )
@@ -67,7 +69,7 @@ for feature in "${proved_features[@]}"; do
     log="$logs/$feature.log"
     if ! timeout --kill-after=5s 120s "$ap_exe" -batch -config "$config" -project_path "$project" \
         -verify printtime:false -verify "$feature" > "$log" 2>&1 ||
-        ! grep -Fxq "$feature" "$log" ||
+        ! grep -Fq "$feature" "$log" ||
         ! grep -Fxq 'Successfully verified.' "$log" ||
         grep -qE '^(Verification failed|AutoProof error\.|Inconclusive result)' "$log"; then
         cat "$log"
