@@ -270,6 +270,8 @@ feature -- Extension
 
 	extend_front (v: G)
 			-- Insert `v' at the front.
+		note
+			split_invariants: "not_observer", "cells_domain", "sequence_implementation", "cells_first", "cells_last", "A2"
 		local
 			cell: V_DOUBLY_LINKABLE [G]
 		do
@@ -286,6 +288,8 @@ feature -- Extension
 			cells := cells.prepended (cell)
 			sequence := sequence.prepended (v)
 			check split_here: cells.but_first ~ cells.old_ end
+			check split_here: inv_only ("cells_exist", "cells_first", "cells_last", "cells_linked") end
+			check split_here: inv_only ("cells_domain", "sequence_implementation") end
 		ensure then
 			cells_preserved: old cells ~ cells.but_first
 		end
