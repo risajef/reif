@@ -15,6 +15,8 @@ feature
 	make (min_index, max_index: INTEGER)
 			-- Set up interval to have bounds `min_index' and
 			-- `max_index' (empty if `min_index' > `max_index')
+		require
+			representable_count: max_index.to_integer_64 - min_index.to_integer_64 < {INTEGER}.max_value
 		do
 			if min_index <= max_index then
 				lower := min_index
@@ -70,5 +72,9 @@ feature -- Access
 		ensure then
 			definition: Result = upper - lower + 1
 		end
+
+invariant
+	normalized_bounds: lower <= upper or else (lower = 1 and upper = 0)
+	representable_count: upper.to_integer_64 - lower.to_integer_64 < {INTEGER}.max_value
 
 end

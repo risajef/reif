@@ -69,12 +69,14 @@ proved_features=(
   V_ARRAY2.row_index
   V_ARRAY2.column_index
   V_DOUBLY_LINKABLE.remove_right
+  V_INTEGER_INTERVAL.make
+  V_INTEGER_INTERVAL.count
 )
 for feature in "${proved_features[@]}"; do
     log="$logs/$feature.log"
     overflow=false
     case "$feature" in
-        V_ARRAY.make*|V_ARRAY2.make*|V_ARRAY2.*_index) overflow=true ;;
+        V_ARRAY.make*|V_ARRAY.index_set|V_ARRAY2.make*|V_ARRAY2.*_index|V_INTEGER_INTERVAL.*) overflow=true ;;
     esac
     if ! timeout --kill-after=5s 120s "$ap_exe" -batch -config "$config" -project_path "$project" \
         -verify printtime:false -verify "overflow:$overflow" -verify "$feature" > "$log" 2>&1 ||
