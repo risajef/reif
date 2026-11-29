@@ -15,8 +15,6 @@ legacy_names=(
   v_array.e
   v_array2.e
   v_container.e
-  v_linked_queue_iterator.e
-  v_linked_stack_iterator.e
   v_arrayed_list_iterator.e
   v_doubly_linked_list_iterator.e
   v_linked_list_iterator.e
