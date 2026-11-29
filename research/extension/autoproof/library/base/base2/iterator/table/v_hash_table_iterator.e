@@ -395,16 +395,29 @@ feature -- Removal
 			-- Remove element at current position. Move cursor to the next position.
 		note
 			explicit: wrapping
+		local
+			bucket, position: INTEGER
+			prefix, suffix: like sequence
 		do
 			unwrap
 			check target.inv_only ("buckets_count", "lists_counts") end
-			lemma_single_out (target.buckets_, bucket_index)
+			bucket := bucket_index
+			position := list_iterator.index_
+			prefix := concat (target.buckets_.front (bucket - 1))
+			suffix := concat (target.buckets_.tail (bucket + 1))
+			lemma_single_out (target.buckets_, bucket)
+			check split_here: sequence = prefix + target.buckets_ [bucket] + suffix end
+			check split_here: index_ = prefix.count + position end
 
 			target.remove_at (Current)
 
 			check target.inv end
-			lemma_single_out (target.buckets_, bucket_index)
-			check target.buckets_.tail (bucket_index + 1) = (target.buckets_.old_).tail (bucket_index + 1) end
+			lemma_single_out (target.buckets_, bucket)
+			check split_here: target.buckets_.front (bucket - 1) = target.buckets_.old_.front (bucket - 1) end
+			check split_here: target.buckets_.tail (bucket + 1) = target.buckets_.old_.tail (bucket + 1) end
+			check split_here: target.buckets_ [bucket] = target.buckets_.old_ [bucket].removed_at (position) end
+			check split_here: concat (target.buckets_) = prefix + target.buckets_.old_ [bucket].removed_at (position) + suffix end
+			check split_here: concat (target.buckets_) = sequence.old_.removed_at (index_.old_) end
 			lemma_content (target.buckets_, target.map)
 			sequence := concat (target.buckets_)
 			value_sequence := value_sequence_from (sequence, target.map)
