@@ -45,10 +45,8 @@ proofs="$project/EIFGENs/base-safe-scoop/Proofs"
 mkdir -p "$project" "$logs"
 
 legacy_names=(
-  v_hash_table_iterator.e
   v_doubly_linked_list.e
   v_linked_list.e
-  v_hash_table.e
   any.e
   arguments.e
   arguments_32.e
