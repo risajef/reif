@@ -193,9 +193,11 @@ feature -- Comparison
 				elseif 1 <= other.bucket_index and other.bucket_index < bucket_index then
 					lemma_single_out (target.buckets_.front (bucket_index - 1), other.bucket_index)
 					check target.buckets_.front (bucket_index - 1).front (other.bucket_index - 1) = target.buckets_.front (other.bucket_index - 1) end
+					check other_precedes: other.index_ < index_ end
 				elseif 1 <= bucket_index and bucket_index < other.bucket_index then
 					lemma_single_out (target.buckets_.front (other.bucket_index - 1), bucket_index)
 					check target.buckets_.front (other.bucket_index - 1).front (bucket_index - 1) = target.buckets_.front (bucket_index - 1) end
+					check current_precedes: index_ < other.index_ end
 				end
 			end
 		end

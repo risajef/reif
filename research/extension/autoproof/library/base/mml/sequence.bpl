@@ -196,6 +196,10 @@ function Seq#Front<T>(q: Seq T, upper: int): Seq T
 { if 0 <= upper then Seq#Take(q, upper) else Seq#Empty() : Seq T } 
 axiom (forall<T> q: Seq T :: { Seq#Front(q, Seq#Length(q)) } Seq#Front(q, Seq#Length(q)) == q);
 axiom (forall<T> q: Seq T :: { Seq#Front(q, 0) } Seq#Front(q, 0) == Seq#Empty());
+axiom (forall<T> q: Seq T, i: int, j: int ::
+  { Seq#Front(Seq#Front(q, i), j) }
+  0 <= j && j <= i
+  ==> Seq#Front(Seq#Front(q, i), j) == Seq#Front(q, j));
 axiom (forall<T> q: Seq T, upper: int, i: int ::
   { Seq#Item(Seq#Front(q, upper), i) }
   1 <= i && i <= upper && i <= Seq#Length(q)
