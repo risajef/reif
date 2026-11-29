@@ -332,6 +332,12 @@ feature -- Processing
 			l_array: ARRAY_CONST_B
 			l_other: EXPR_B
 		do
+			if attached a_assert.tag as l_tag and then l_tag.is_case_insensitive_equal_general ("split_here") then
+					-- Start a new verification split without changing the checked expression.
+				create l_statement.make (factory.true_)
+				l_statement.set_attribute_string (":split_here")
+				add_statement (l_statement)
+			end
 			if attached {BIN_TILDE_B} a_assert.expr as l_tilde then
 				if attached {ARRAY_CONST_B} l_tilde.left as i then
 					l_array := i

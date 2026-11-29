@@ -61,6 +61,15 @@ clusters. `-boogie` also accepts the trailing argument list. Existing
 `-verify` scripts can continue to use its verification failure exit status.
 With `-autoproof` and `-boogie`, read the proof outcomes from the output.
 
+## Split a long proof
+
+A check labelled `split_here` starts a separate Boogie verification condition at
+that point. AutoProof still verifies the check itself and the surrounding code.
+
+```eiffel
+check split_here: index_ = 0 end
+```
+
 ## Proof status in EiffelStudio
 
 Use the feature or class context menu to start AutoProof. The AutoProof tool

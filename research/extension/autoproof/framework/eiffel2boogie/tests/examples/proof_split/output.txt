@@ -1,0 +1,14 @@
+======================================
+PROOF_SPLIT (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by PROOF_SPLIT)
+Successfully verified.
+======================================
+PROOF_SPLIT.proved_check
+Successfully verified.
+======================================
+PROOF_SPLIT.unproved_check
+Verification failed.
+
+Line: 19. Check split_here may be violated.
