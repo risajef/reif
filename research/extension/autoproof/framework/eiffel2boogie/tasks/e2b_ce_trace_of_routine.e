@@ -73,11 +73,12 @@ feature {NONE} -- Initialize
 				end
 			end
 
-				-- raw value of Void is stored in the ce mapping
-			translation_map [ce.initial_name_to_raw ["Void"]] := "Void"
-			-- always translate Current as Current
-			if name_val ["Current"].count = 1 then
-				translation_map [name_val ["Current"].first] := "Current"
+				-- A partial model can omit either binding.
+			if attached ce.initial_name_to_raw ["Void"] as void_value then
+				translation_map [void_value] := "Void"
+			end
+			if attached name_val ["Current"] as current_values and then current_values.count = 1 then
+				translation_map [current_values.first] := "Current"
 			end
 		end
 
