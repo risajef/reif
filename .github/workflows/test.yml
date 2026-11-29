@@ -192,6 +192,9 @@ jobs:
           done
           diff -u verify.proof autoproof.proof
           diff -u verify.status autoproof.status
+          "$AP_EXE" -batch -config "$config" -verify -forked 1 -noprinttime MML_MAP > mml-map-forked.log 2>&1
+          grep -Fxq 'MML_MAP.lemma_sequence_image_bag' mml-map-forked.log
+          grep -Fxq 'Successfully verified.' mml-map-forked.log
 
       - name: Run tests using AutoTest
         if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}

@@ -43,16 +43,12 @@ feature {NONE} -- Initialization
 				add_sub_task_for_class_check (a_class.constraint_type)
 			end
 			if a_class.has_feature_table then
-				from
-					a_class.feature_table.start
-				until
-					a_class.feature_table.after
-				loop
-					l_feature := create {E2B_FEATURE_I}.make (a_class.feature_table.item_for_iteration)
+					-- Verification queries can move the feature table's cursor.
+				across a_class.feature_table.features as feature_item loop
+					l_feature := create {E2B_FEATURE_I}.make (feature_item)
 					if a_class.verify_feature (l_feature) then
 						add_sub_task_for_feature_of_type (l_feature, a_class.actual_type)
 					end
-					a_class.feature_table.forth
 				end
 			end
 		end
