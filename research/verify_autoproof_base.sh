@@ -6,11 +6,24 @@ ap_exe=${1:?Path to the AutoProof compiler}
 base_dir=${2:?Path to AutoProof base}
 summary=${3:?Path to job summary}
 scope=${4:-all}
+# AP_CLASS_TIMEOUT_SECONDS sets the wall-clock budget for each class or focused check.
+# AP_SOLVER_TIMEOUT_SECONDS sets Boogie's per-procedure budget.
+class_timeout=${AP_CLASS_TIMEOUT_SECONDS:-120}
+solver_timeout=${AP_SOLVER_TIMEOUT_SECONDS:-}
 case "$scope" in
     all) class_root="$base_dir" ;;
-    base2) class_root="$base_dir/base2" ;;
+    base2)
+        class_root="$base_dir/base2"
+        solver_timeout=${solver_timeout:-20}
+        ;;
     *) printf 'Unknown verification scope: %s\n' "$scope" >&2; exit 2 ;;
 esac
+class_solver_args=()
+feature_solver_args=()
+if [[ -n $solver_timeout ]]; then
+    class_solver_args=(-timeout "$solver_timeout")
+    feature_solver_args=(-verify "timeout:$solver_timeout")
+fi
 config="$base_dir/base-scoop-safe.ecf"
 project="$PWD/base-verification"
 logs="$project/logs"
@@ -87,8 +100,8 @@ for feature in "${proved_features[@]}"; do
     case "$feature" in
         V_ARRAY.make*|V_ARRAY.index_set|V_ARRAY2.make*|V_ARRAY2.*_index|V_INTEGER_INTERVAL.*) overflow=true ;;
     esac
-    if ! timeout --kill-after=5s 120s "$ap_exe" -batch -config "$config" -project_path "$project" \
-        -verify printtime:false -verify "overflow:$overflow" -verify "$feature" > "$log" 2>&1 ||
+    if ! timeout --kill-after=5s "${class_timeout}s" "$ap_exe" -batch -config "$config" -project_path "$project" \
+        -verify printtime:false -verify "overflow:$overflow" "${feature_solver_args[@]}" -verify "$feature" > "$log" 2>&1 ||
         ! grep -Fq "$feature" "$log" ||
         ! grep -Fxq 'Successfully verified.' "$log" ||
         grep -qE '^(Verification failed|AutoProof error\.|Inconclusive result)' "$log"; then
@@ -100,6 +113,11 @@ done
 total=0 verified=0 legacy_failures=0 failures=0
 {
     echo '# Verify AP base'
+    echo
+    printf 'Time budget is %s seconds per class or focused check.\n' "$class_timeout"
+    if [[ -n $solver_timeout ]]; then
+        printf 'Boogie has %s seconds per procedure.\n' "$solver_timeout"
+    fi
     echo
     echo '| Class | Outcome | Time (s) |'
     echo '| --- | --- | --- |'
@@ -114,8 +132,8 @@ for class_file in "$class_root"/**/*.e; do
     rm -f -- "$proofs"/*
     started=$SECONDS
     status=0
-    timeout --kill-after=5s 120s "$ap_exe" -batch -config "$config" -project_path "$project" \
-        -autoproof "$class_file" > "$log" 2>&1 || status=$?
+    timeout --kill-after=5s "${class_timeout}s" "$ap_exe" -batch -config "$config" -project_path "$project" \
+        -autoproof "${class_solver_args[@]}" "$class_file" > "$log" 2>&1 || status=$?
     is_legacy=false
     for name in "${legacy_names[@]}"; do
         if [[ $name == "$class_name" ]]; then
