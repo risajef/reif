@@ -142,6 +142,7 @@ feature -- Measurement
 			status: functional
 		require
 			non_empty: column_count > 0
+			positive_index: i >= Lower
 		do
 			Result := (i - 1) // column_count + 1
 		end
@@ -152,6 +153,7 @@ feature -- Measurement
 			status: functional
 		require
 			non_empty: column_count > 0
+			positive_index: i >= Lower
 		do
 			Result := (i - 1) \\ column_count + 1
 		end
