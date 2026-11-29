@@ -8,8 +8,10 @@ summary=${3:?Path to job summary}
 scope=${4:-all}
 # AP_CLASS_TIMEOUT_SECONDS sets the wall-clock budget for each class or focused check.
 # AP_SOLVER_TIMEOUT_SECONDS sets Boogie's per-procedure budget.
+# AP_FORKED_WORKERS enables separate feature verification with that many Boogie processes.
 class_timeout=${AP_CLASS_TIMEOUT_SECONDS:-120}
 solver_timeout=${AP_SOLVER_TIMEOUT_SECONDS:-}
+forked_workers=${AP_FORKED_WORKERS:-}
 case "$scope" in
     all) class_root="$base_dir" ;;
     base2)
@@ -23,6 +25,10 @@ feature_solver_args=()
 if [[ -n $solver_timeout ]]; then
     class_solver_args=(-timeout "$solver_timeout")
     feature_solver_args=(-verify "timeout:$solver_timeout")
+fi
+if [[ -n $forked_workers ]]; then
+    class_solver_args+=(-forked "$forked_workers")
+    feature_solver_args+=(-verify "forked:$forked_workers")
 fi
 config="$base_dir/base-scoop-safe.ecf"
 project="$PWD/base-verification"
@@ -133,6 +139,9 @@ total=0 verified=0 legacy_failures=0 failures=0
     printf 'Time budget is %s seconds per class or focused check.\n' "$class_timeout"
     if [[ -n $solver_timeout ]]; then
         printf 'Boogie has %s seconds per procedure.\n' "$solver_timeout"
+    fi
+    if [[ -n $forked_workers ]]; then
+        printf 'AutoProof verifies features separately with up to %s Boogie processes.\n' "$forked_workers"
     fi
     echo
     echo '| Class | Outcome | Time (s) |'
