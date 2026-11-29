@@ -28,7 +28,7 @@ if [[ -n $solver_timeout ]]; then
 fi
 if [[ -n $forked_workers ]]; then
     class_solver_args+=(-forked "$forked_workers")
-    feature_solver_args+=(-verify "forked:$forked_workers")
+    feature_solver_args+=(-verify bulk:false -verify "forks:$forked_workers")
 fi
 config="$base_dir/base-scoop-safe.ecf"
 project="$PWD/base-verification"
