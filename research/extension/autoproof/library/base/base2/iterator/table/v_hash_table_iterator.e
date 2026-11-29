@@ -505,9 +505,12 @@ feature {NONE} -- Implementation
 			loop
 				check target.inv end
 				Result := Result + target.buckets [i].count
-				check target.buckets_.interval (l, i).but_last = target.buckets_.interval (l, i - 1) end
+				target.buckets_.lemma_interval_extension (l, i)
+				check split_here: target.buckets_.interval (l, i).but_last ~ target.buckets_.interval (l, i - 1) end
 				use_definition (concat (target.buckets_.interval (l, i)))
 				i := i + 1
+			variant
+				u - i + 1
 			end
 		ensure
 			definition: Result = concat (target.buckets_.interval (l, u)).count

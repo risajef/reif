@@ -447,6 +447,23 @@ feature -- {MML_SEQUENCE}
 
 feature -- Lemmas
 
+	lemma_interval_extension (lower, upper: INTEGER)
+			-- The interval ending at `upper' extends the preceding interval by one element.
+		note
+			status: lemma
+		require
+			in_bounds: 1 <= lower and lower <= upper and upper <= count
+		do
+			check
+				interval (lower, upper).count = upper - lower + 1
+				interval (lower, upper - 1).count = upper - lower
+				interval (lower, upper).last = Current [upper]
+				∀ i: 1 |..| (upper - lower) ¦ interval (lower, upper) [i] = interval (lower, upper - 1) [i]
+			end
+		ensure
+			extended_interval: interval (lower, upper) = interval (lower, upper - 1) & Current [upper]
+		end
+
 	lemma_concatenated_range (other: MML_SEQUENCE [G])
 			-- Concatenation preserves the elements of both sequences.
 		note
