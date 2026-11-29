@@ -38,7 +38,6 @@ legacy_names=(
   v_arrayed_list.e
   v_doubly_linked_list.e
   v_linked_list.e
-  v_list.e
   v_hash_table.e
   any.e
   arguments.e
@@ -93,6 +92,9 @@ proved_features=(
   V_LINKED_LIST.default_create
   V_LINKED_LIST_ITERATOR.extend_left
   V_LINKED_LIST_ITERATOR.extend_right
+  V_LIST.remove_all
+  V_LIST.removed_all
+  V_LIST.lemma_removed_all_concat
   V_MUTABLE_SEQUENCE.swap
   V_MUTABLE_SEQUENCE.reverse
   V_SPECIAL.copy_data

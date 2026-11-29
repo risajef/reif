@@ -183,8 +183,12 @@ axiom (forall<T> source, target: Seq T, i: int ::
   ==> Seq#Item(source, i - 1) == Seq#Item(target, i));
 
 // Sequence with the last element removed
-function {: inline } Seq#ButLast<T>(q: Seq T): Seq T
+function Seq#ButLast<T>(q: Seq T): Seq T
 { Seq#Take(q, Seq#Length(q) - 1) } 
+axiom (forall<T> left, right: Seq T ::
+  { Seq#ButLast(Seq#Concat(left, right)) }
+  0 < Seq#Length(right)
+  ==> Seq#ButLast(Seq#Concat(left, right)) == Seq#Concat(left, Seq#ButLast(right)));
 
 // Prefix until upper
 function Seq#Front<T>(q: Seq T, upper: int): Seq T
@@ -201,6 +205,10 @@ axiom (forall<T> q: Seq T, i: int ::
   { Seq#Equal(Seq#Front(q, i), Seq#Extended(Seq#Front(q, i - 1), Seq#Item(q, i))) }
   1 <= i && i <= Seq#Length(q)
   ==> Seq#Equal(Seq#Front(q, i), Seq#Extended(Seq#Front(q, i - 1), Seq#Item(q, i))));
+axiom (forall<T> q: Seq T, i: int ::
+  { Seq#ButLast(Seq#Front(q, i)) }
+  1 <= i && i <= Seq#Length(q)
+  ==> Seq#ButLast(Seq#Front(q, i)) == Seq#Front(q, i - 1));
 
 // Suffix from lower
 function Seq#Tail<T>(q: Seq T, lower: int): Seq T
@@ -224,6 +232,10 @@ axiom (forall<T> q: Seq T, lo: int, hi: int, j: int ::
   { Seq#Item(Seq#Interval(q, lo, hi), j) }
   1 <= j && j <= Seq#Length(Seq#Interval(q, lo, hi))
   ==> Seq#Item(Seq#Interval(q, lo, hi), j) == Seq#Item(q, (if 1 <= lo then lo else 1) + j - 1));
+axiom (forall<T> q: Seq T, i: int, j: int ::
+  { Seq#Concat(Seq#Front(q, i), Seq#Interval(q, i + 1, j)) }
+  0 <= i && i <= j && j <= Seq#Length(q)
+  ==> Seq#Front(q, j) == Seq#Concat(Seq#Front(q, i), Seq#Interval(q, i + 1, j)));
 
 // Sequence with element at position i removed
 // function {: inline } Seq#RemovedAt<T>(q: Seq T, i: int): Seq T
@@ -243,6 +255,9 @@ axiom (forall<T> s: Seq T, v: T :: { Seq#Length(Seq#Extended(s,v)) }
 axiom (forall<T> s: Seq T, i: int, v: T :: { Seq#Item(Seq#Extended(s,v), i) }
   (i == Seq#Length(s) + 1 ==> Seq#Item(Seq#Extended(s,v), i) == v) &&
   (i <= Seq#Length(s) ==> Seq#Item(Seq#Extended(s,v), i) == Seq#Item(s, i)));
+axiom (forall<T> s: Seq T ::
+  { Seq#Extended(Seq#ButLast(s), Seq#Last(s)) }
+  0 < Seq#Length(s) ==> Seq#Extended(Seq#ButLast(s), Seq#Last(s)) == s);
   
 // Keep insertion as a function application so indexed laws can match on i.
 function Seq#ExtendedAt<T>(s: Seq T, i: int, val: T): Seq T
