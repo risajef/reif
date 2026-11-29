@@ -279,9 +279,9 @@ feature -- Resizing
 		ensure
 			lower_effect: lower_ = if l <= u then l else 1 end
 			upper_effect: upper_ = if l <= u then u else 0 end
-			sequence_effect_old: ∀ k: 1 |..| sequence.count ¦ ∀ j: 1 |..| sequence.count ¦
-						idx (old lower_) <= k and k <= idx (old upper_) and j = k + lower_ - old lower_ implies
-						sequence [k] = (old sequence) [j]
+			sequence_effect_old: ∀ k: 1 |..| sequence.count ¦
+				idx (old lower_) <= k and k <= idx (old upper_) implies
+					sequence [k] = (old sequence) [k + lower_ - old lower_]
 			sequence_effect_new: ∀ k: 1 |..| sequence.count ¦
 					k < idx (old lower_) or idx (old upper_) < k implies sequence [k] = ({G}).default
 			modify_model (["sequence", "lower_"], Current)

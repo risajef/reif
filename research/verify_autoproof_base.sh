@@ -63,6 +63,7 @@ proved_features=(
   V_ARRAY.make_filled
   V_ARRAY.force
   V_ARRAY.index_set
+  V_ARRAY.resize
   V_ARRAY.subarray
   V_ARRAY2.make
   V_ARRAY2.make_filled

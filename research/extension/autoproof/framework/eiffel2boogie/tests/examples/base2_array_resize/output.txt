@@ -1,0 +1,9 @@
+======================================
+BASE2_ARRAY_RESIZE (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by BASE2_ARRAY_RESIZE)
+Successfully verified.
+======================================
+BASE2_ARRAY_RESIZE.shrink_with_new_lower_bound
+Successfully verified.
