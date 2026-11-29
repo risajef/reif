@@ -81,6 +81,7 @@ proved_features=(
   V_ARRAY2.make_filled
   V_ARRAY2.row_index
   V_ARRAY2.column_index
+  V_ARRAYED_LIST.default_create
   V_DOUBLY_LINKABLE.remove_right
   V_DOUBLY_LINKED_LIST.default_create
   V_DOUBLY_LINKED_LIST.extend_after
