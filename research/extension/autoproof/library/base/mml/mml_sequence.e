@@ -447,6 +447,15 @@ feature -- {MML_SEQUENCE}
 
 feature -- Lemmas
 
+	lemma_concatenated_range (other: MML_SEQUENCE [G])
+			-- Concatenation preserves the elements of both sequences.
+		note
+			status: lemma
+		do
+		ensure
+			combined_range: (Current + other).range = range + other.range
+		end
+
 	lemma_no_duplicates
 			-- In a sequence with no duplicates, each element occurs exactly once.
 		note
