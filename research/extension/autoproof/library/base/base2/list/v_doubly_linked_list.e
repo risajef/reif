@@ -463,6 +463,7 @@ feature -- Removal
 			-- Remove last element.
 		note
 			explicit: wrapping
+			split_invariants: "not_observer", "cells_domain", "sequence_implementation", "cells_linked", "cells_first", "cells_last", "A2"
 		do
 			lemma_cells_distinct
 			unwrap
@@ -471,6 +472,7 @@ feature -- Removal
 					first_cell := Void
 				else
 					check cells [cells.count - 1].inv end
+					check split_here: l.left = cells [cells.count - 1] end
 					if attached l.left as second_last then
 						l.unwrap
 						second_last.unwrap
@@ -484,11 +486,14 @@ feature -- Removal
 			else
 				check from_precondition: False then end
 			end
+			check split_here: True end
 			count_ := count_ - 1
 
 			cells := cells.removed_at (cells.count)
 			sequence := sequence.removed_at (sequence.count)
+			check split_here: cells ~ cells.old_.but_last end
 			wrap
+			check split_here: True end
 		ensure then
 			cells_preserved: cells ~ old cells.but_last
 		end
