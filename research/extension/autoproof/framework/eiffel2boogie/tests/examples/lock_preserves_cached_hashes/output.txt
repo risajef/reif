@@ -1,0 +1,9 @@
+======================================
+LOCK_PRESERVES_CACHED_HASHES (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LOCK_PRESERVES_CACHED_HASHES)
+Successfully verified.
+======================================
+LOCK_PRESERVES_CACHED_HASHES.add_key
+Successfully verified.

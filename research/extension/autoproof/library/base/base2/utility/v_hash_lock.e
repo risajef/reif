@@ -43,6 +43,8 @@ feature -- Basic operations
 			locked := locked & item
 			set_owns (owns & item + item.subjects)
 			wrap
+		ensure then
+			hash_updated: hash = old (hash.updated (item, item.hash_code_))
 		end
 
 feature -- Specification
