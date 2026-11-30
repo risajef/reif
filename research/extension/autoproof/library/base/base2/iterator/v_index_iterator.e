@@ -23,7 +23,7 @@ feature -- Access
 			status: nonvariant
 		do
 			check inv end
-			Result := target [target.lower + index - 1]
+			Result := target [target_index]
 		end
 
 feature -- Measurement
@@ -48,7 +48,7 @@ feature -- Status report
 			status: nonvariant
 		do
 			check inv end
-			Result := index = target.count + 1
+			Result := index > target.count
 		end
 
 	is_first: BOOLEAN

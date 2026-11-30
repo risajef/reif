@@ -1,0 +1,9 @@
+======================================
+ARRAY_CURSOR_QUERIES (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by ARRAY_CURSOR_QUERIES)
+Successfully verified.
+======================================
+ARRAY_CURSOR_QUERIES.read_cursor_at_integer_endpoints
+Successfully verified.

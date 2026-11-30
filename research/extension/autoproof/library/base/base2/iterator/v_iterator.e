@@ -79,7 +79,7 @@ feature -- Status report
 			target.closed
 		deferred
 		ensure
-			definition: Result = (index_ = sequence.count + 1)
+			definition: Result = (index_.to_integer_64 = sequence.count.to_integer_64 + 1)
 		end
 
 	off: BOOLEAN
