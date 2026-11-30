@@ -5,7 +5,7 @@
 		]"
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
-	model: sequence, column_count
+	model: sequence, row_count, column_count
 	manual_inv: true
 	false_guards: true
 
@@ -45,6 +45,7 @@ feature {NONE} -- Initialization
 		ensure
 			sequence_domain_definition: sequence.count = n * m
 			sequence_definition: sequence.is_constant (({G}).default)
+			row_count_definition: row_count = n
 			column_count_definition: column_count = m
 			no_observers: observers.is_empty
 		end
@@ -64,6 +65,7 @@ feature {NONE} -- Initialization
 		ensure
 			sequence_domain_definition: sequence.count = n * m
 			sequence_definition: sequence.is_constant (v)
+			row_count_definition: row_count = n
 			column_count_definition: column_count = m
 			no_observers: observers.is_empty
 		end
@@ -85,9 +87,10 @@ feature -- Initialization
 			end
 		ensure then
 			sequence_effect: sequence ~ other.sequence
+			row_count_effect: row_count = other.row_count
 			column_count_effect: column_count = other.column_count
 			observers_open: ∀ o: observers ¦ o.is_open
-			modify_model (["sequence", "column_count"], Current)
+			modify_model (["sequence", "row_count", "column_count"], Current)
 			modify_field ("closed", other)
 		end
 
@@ -260,6 +263,7 @@ invariant
 	array_no_observers: array.observers.is_empty
 	sequence_implementation: sequence = array.sequence
 	lower_definition: lower_ = 1
+	row_count_empty: sequence.is_empty implies row_count = 0
 	column_count_empty: sequence.is_empty implies column_count = 0
 	column_count_nonempty: not sequence.is_empty implies column_count > 0
 	row_count_definition: row_count * column_count = sequence.count

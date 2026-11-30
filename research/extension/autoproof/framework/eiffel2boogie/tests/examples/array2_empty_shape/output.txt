@@ -1,0 +1,12 @@
+======================================
+ARRAY2_EMPTY_SHAPE (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by ARRAY2_EMPTY_SHAPE)
+Successfully verified.
+======================================
+ARRAY2_EMPTY_SHAPE.empty_matrix
+Successfully verified.
+======================================
+ARRAY2_EMPTY_SHAPE.copy_empty_shape
+Successfully verified.
