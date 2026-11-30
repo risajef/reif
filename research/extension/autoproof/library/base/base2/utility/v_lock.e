@@ -96,6 +96,7 @@ feature -- Basic operations
 		ensure
 			locked_effect: locked = old locked / item
 			owns_effect: owns = old owns / item - item.subjects
+			observers_effect: observers = old observers
 			item_wrapped: item.is_wrapped
 			wrapped: is_wrapped
 			modify (Current)

@@ -1,0 +1,9 @@
+======================================
+LOCK_UNLOCK_PRESERVES_CLIENTS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LOCK_UNLOCK_PRESERVES_CLIENTS)
+Successfully verified.
+======================================
+LOCK_UNLOCK_PRESERVES_CLIENTS.unlock_retains_clients
+Successfully verified.
