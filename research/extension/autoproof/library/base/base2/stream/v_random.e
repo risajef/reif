@@ -13,7 +13,8 @@ class
 inherit
 	V_INPUT_STREAM [INTEGER]
 		redefine
-			default_create
+			default_create,
+			has_finite_input
 		end
 
 create
@@ -132,6 +133,17 @@ feature -- Cursor movement
 		end
 
 feature -- Specification
+
+	has_finite_input: BOOLEAN
+			-- The generator can keep producing values.
+		note
+			status: ghost
+			explicit: contracts
+		do
+			Result := False
+		ensure then
+			definition: Result = False
+		end
 
 	state: NATURAL_64
 			-- Internal generator state at the current position.

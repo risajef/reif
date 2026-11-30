@@ -17,7 +17,9 @@ inherit
 		rename
 			search as search_forth
 		redefine
+			has_finite_input,
 			item,
+			remaining_input,
 			search_forth
 		end
 
@@ -218,7 +220,7 @@ feature -- Cursor movement
 		note
 			status: nonvariant
 		do
-			check inv_only ("subjects_definition") end
+			check inv_only ("subjects_definition", "index_constraint", "box_definition") end
 			if before then
 				start
 			end
@@ -227,6 +229,7 @@ feature -- Cursor movement
 				is_wrapped
 				inv_only ("index_constraint", "box_definition")
 				target.is_wrapped
+				sequence = sequence.old_
 				index_.old_ <= index_ and index_ <= sequence.count + 1
 				not before
 				∀ i: index_.old_.max (1) |..| (index_ - 1) ¦ sequence [i] /= v
@@ -279,6 +282,28 @@ feature -- Cursor movement
 		end
 
 feature -- Specification
+
+	has_finite_input: BOOLEAN
+			-- <Precursor>
+		note
+			status: ghost
+			explicit: contracts
+		do
+			Result := True
+		ensure then
+			definition: Result = True
+		end
+
+	remaining_input: MML_SEQUENCE [G]
+			-- The suffix from the current position, empty when off.
+		note
+			status: ghost
+			explicit: contracts
+		do
+			Result := if index_ = 0 then {MML_SEQUENCE [G]}.empty_sequence else sequence.tail (index_) end
+		ensure then
+			definition: Result = if index_ = 0 then {MML_SEQUENCE [G]}.empty_sequence else sequence.tail (index_) end
+		end
 
 	sequence: MML_SEQUENCE [G]
 			-- Sequence of elements in `target'.

@@ -32,6 +32,8 @@ feature -- Replacement
 			subjects_wrapped: ∀ s: subjects ¦
 					s.is_wrapped and
 					∀ o: s.observers ¦ o /= Current implies o.is_open
+			position_advanced: has_output_positions implies output_position = old output_position + 1
+			value_written: has_output_positions implies output_contents = old (output_contents.replaced_at (output_position, v))
 			modify_model ("off_", Current)
 			modify (subjects)
 		end
@@ -83,31 +85,97 @@ feature -- Replacement
 			input_subjects_wrapped: ∀ s: input.subjects ¦ s.is_wrapped
 		local
 			i: INTEGER
+			v: G
 		do
+			check inv_only ("position_in_scope") end
+			check input.inv_only ("finite_current_item", "finite_off") end
 			from
-				i := 1
 			invariant
+				0 <= i and i <= n
 				is_wrapped and input.is_wrapped
 				inv and input.inv
 				subjects ~ subjects.old_
+				has_output_positions implies output_position = output_position.old_ + i
+				has_output_positions implies output_contents.count = output_contents.old_.count
+				has_output_positions and i > 0 implies
+					1 <= output_position.old_ and output_position <= output_contents.count + 1
+				has_output_positions implies
+					(∀ j: 1 |..| output_contents.count ¦
+						(j < output_position.old_ or j >= output_position) implies output_contents [j] = output_contents.old_ [j])
+				input.has_finite_input and not subjects [input] implies
+					i <= input.remaining_input.old_.count and then
+					input.remaining_input = input.remaining_input.old_.tail (i + 1)
+				has_output_positions and input.has_finite_input and not subjects [input] implies
+					(∀ j: output_position.old_ |..| (output_position - 1) ¦
+						output_contents [j] = input.remaining_input.old_ [j - output_position.old_ + 1])
 				subjects_wrapped: ∀ s: subjects ¦
 						s.is_wrapped and
 						∀ o: s.observers ¦ o /= Current implies o.is_open
 			until
-				i > n or off or input.off
+				i = n or off or input.off
 			loop
-				output (input.item)
+				v := input.item
+				check has_output_positions implies output_contents.domain [output_position] end
+				check input.has_finite_input and not subjects [input] implies
+					i < input.remaining_input.old_.count and then v = input.remaining_input.old_ [i + 1]
+				end
+				output (v)
 				input.forth
 				i := i + 1
 			variant
 				n - i
 			end
 		ensure
+			transferred_count: has_output_positions implies 0 <= output_position - old output_position and output_position - old output_position <= n
+			stopping_reason: has_output_positions implies output_position - old output_position = n or off_ or input.box.is_empty
+			output_size_preserved: has_output_positions implies output_contents.count = old output_contents.count
+			other_positions_preserved: has_output_positions implies
+				(∀ j: 1 |..| output_contents.count ¦
+					(j < old output_position or j >= output_position) implies output_contents [j] = (old output_contents) [j])
+			copied_values: has_output_positions and input.has_finite_input and not old subjects [input] implies
+				(∀ j: old output_position |..| (output_position - 1) ¦
+					output_contents [j] = (old input.remaining_input) [j - old output_position + 1])
+			input_advanced: has_output_positions and input.has_finite_input and not old subjects [input] implies
+				input.remaining_input = (old input.remaining_input).tail (output_position - old output_position + 1)
 			modify_model ("box", input)
 			modify (Current, subjects)
 		end
 
 feature -- Specification
+
+	has_output_positions: BOOLEAN
+			-- Does `output_contents' describe a sequence of writable positions?
+			-- Descendants with a positional model can enable it.
+		note
+			status: ghost
+			explicit: contracts
+		require
+			reads ([])
+		do
+			Result := False
+		end
+
+	output_contents: MML_SEQUENCE [G]
+			-- Values at the writable positions, when `has_output_positions'.
+		note
+			status: ghost
+			explicit: contracts
+		require
+			reads (Current)
+		do
+			Result := {MML_SEQUENCE [G]}.empty_sequence
+		end
+
+	output_position: INTEGER
+			-- Current position, when `has_output_positions'.
+		note
+			status: ghost
+			explicit: contracts
+		require
+			reads (Current)
+		do
+			Result := 0
+		end
 
 	off_: BOOLEAN
 		note
@@ -116,6 +184,7 @@ feature -- Specification
 		end
 
 invariant
+	position_in_scope: has_output_positions implies (off_ = not output_contents.domain [output_position])
 	subjects_contraint: not subjects [Current]
 	no_observers: observers ~ create {MML_SET [ANY]}
 

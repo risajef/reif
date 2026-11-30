@@ -19,6 +19,10 @@ inherit
 	V_OUTPUT_STREAM [G]
 		undefine
 			is_model_equal
+		redefine
+			has_output_positions,
+			output_contents,
+			output_position
 		end
 
 feature -- Replacement
@@ -53,6 +57,39 @@ feature -- Replacement
 		end
 
 feature -- Specification
+
+	has_output_positions: BOOLEAN
+			-- <Precursor>
+		note
+			status: ghost
+			explicit: contracts
+		do
+			Result := True
+		ensure then
+			definition: Result = True
+		end
+
+	output_contents: MML_SEQUENCE [G]
+			-- <Precursor>
+		note
+			status: ghost
+			explicit: contracts
+		do
+			Result := sequence
+		ensure then
+			definition: Result = sequence
+		end
+
+	output_position: INTEGER
+			-- <Precursor>
+		note
+			status: ghost
+			explicit: contracts
+		do
+			Result := index_
+		ensure then
+			definition: Result = index_
+		end
 
 	sequence: MML_SEQUENCE [G]
 			-- Sequence of elements in `target'.

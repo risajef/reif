@@ -1,0 +1,12 @@
+======================================
+FINITE_STREAM_CONTRACTS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by FINITE_STREAM_CONTRACTS)
+Successfully verified.
+======================================
+FINITE_STREAM_CONTRACTS.search_finds_first_match
+Successfully verified.
+======================================
+FINITE_STREAM_CONTRACTS.copy_one_item
+Successfully verified.
