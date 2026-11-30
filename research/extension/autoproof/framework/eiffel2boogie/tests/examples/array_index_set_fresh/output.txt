@@ -1,0 +1,9 @@
+======================================
+ARRAY_INDEX_SET_FRESH (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by ARRAY_INDEX_SET_FRESH)
+Successfully verified.
+======================================
+ARRAY_INDEX_SET_FRESH.get_two_independent_intervals
+Successfully verified.

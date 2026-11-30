@@ -140,7 +140,7 @@ feature -- Access
 		end
 
 	index_set: V_INTEGER_INTERVAL
-		-- Range of acceptable indexes
+		-- Fresh interval describing the acceptable indexes.
 		note
 			status: impure
 			explicit: wrapping
@@ -148,8 +148,11 @@ feature -- Access
 			check inv; area.inv end
 			create Result.make (lower, upper)
 		ensure then
+			result_fresh: Result.is_fresh
+			result_wrapped: Result.is_wrapped
 			same_count: Result.count = count
 			same_bounds: Result.lower = lower and Result.upper = upper
+			modify ([])
 		end
 
 feature -- Measurement
