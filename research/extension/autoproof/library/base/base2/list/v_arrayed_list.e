@@ -393,11 +393,13 @@ feature {NONE} -- Implementation
 			observers_open: ∀ o: observers ¦ o.is_open
 		local
 			old_size, new_size: INTEGER
+			grown_capacity: INTEGER_64
 		do
 			unwrap
 			if capacity < n then
 				old_size := capacity
-				new_size := n.max (capacity * growth_rate)
+				grown_capacity := (old_size.to_integer_64 * growth_rate.to_integer_64).min ({INTEGER}.max_value.to_integer_64)
+				new_size := n.max (grown_capacity.to_integer_32)
 				array.resize (0, new_size - 1)
 				if first_index + count_ > old_size then
 					array.copy_range_within (first_index, old_size - 1, new_size - old_size + first_index)

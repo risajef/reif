@@ -246,7 +246,8 @@ feature -- Resizing
 		note
 			explicit: wrapping
 		require
-			valid_indexes: l <= u + 1
+			valid_indexes: l.to_integer_64 <= u.to_integer_64 + 1
+			representable_count: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value
 			observers_open: ∀ o: observers ¦ o.is_open
 		local
 			new_count, x, y: INTEGER
@@ -297,6 +298,8 @@ feature -- Resizing
 			explicit: wrapping
 		require
 			observers_open: ∀ o: observers ¦ o.is_open
+			representable_count: is_empty or else
+				i.max (upper).to_integer_64 - i.min (lower).to_integer_64 < {INTEGER}.max_value
 		do
 			check inv end
 			if is_empty then
@@ -324,6 +327,8 @@ feature -- Resizing
 			explicit: wrapping
 		require
 			observers_open: ∀ o: observers ¦ o.is_open
+			representable_count: is_empty or else
+				i.max (upper).to_integer_64 - i.min (lower).to_integer_64 < {INTEGER}.max_value
 		do
 			include (i)
 			put (v, i)

@@ -1,0 +1,9 @@
+======================================
+ARRAY_GROWTH_BOUNDARIES (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by ARRAY_GROWTH_BOUNDARIES)
+Successfully verified.
+======================================
+ARRAY_GROWTH_BOUNDARIES.highest_index
+Successfully verified.
