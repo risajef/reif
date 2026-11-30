@@ -1,0 +1,12 @@
+======================================
+V_STRING_MUTATIONS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by V_STRING_MUTATIONS)
+Successfully verified.
+======================================
+V_STRING_MUTATIONS.repeat_content
+Successfully verified.
+======================================
+V_STRING_MUTATIONS.remove_ends
+Successfully verified.

@@ -61,6 +61,16 @@ feature {NONE} -- Test driver
 			check self_prepend: slice.out.same_string ("%/224/bc%/224/bc") end
 			slice := text + empty
 			check concatenation_with_empty: slice.same_string (text) end
+
+			create slice.make_from_string ("ab")
+			slice.multiply (3)
+			check all_copies: slice.out.same_string ("ababab") end
+			slice.remove_head (1)
+			check suffix_retained: slice.out.same_string ("babab") end
+			slice.remove_tail (1)
+			check prefix_retained: slice.out.same_string ("baba") end
+			slice.remove_head (99)
+			check oversized_removal: slice.is_empty end
 		end
 
 end

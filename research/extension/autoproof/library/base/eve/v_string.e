@@ -457,11 +457,15 @@ feature -- Element change
 			status: skip
 		require
 			n >= 1
+			representable_length: n.to_integer_64 * count.to_integer_64 < {INTEGER}.max_value
 		do
 			internal_string.multiply (n)
 		ensure
 			length: sequence.count = old sequence.count * n
 			front_same: sequence.front (old sequence.count) = old sequence
+			last_copy: sequence.tail (sequence.count - old sequence.count + 1) = old sequence
+			repeated_copies: ∀ i: 0 |..| (n - 1) ¦
+				sequence.interval (i * old sequence.count + 1, (i + 1) * old sequence.count) = old sequence
 		end
 
 	prepend (other: V_STRING)
@@ -503,23 +507,28 @@ feature -- Removal
 		end
 
 	remove_tail (n: INTEGER)
-			-- Remove last `n' characters.
+			-- Remove up to `n' characters from the end.
 		note
 			status: skip
 		require
 			n_not_negative: n >= 0
 		do
 			internal_string.remove_tail (n)
+		ensure
+			prefix_retained: sequence = old (sequence.front (sequence.count - n.min (sequence.count)))
 		end
 
 	remove_head (n: INTEGER)
-			-- Remove first `n' characters.
+			-- Remove up to `n' characters from the beginning.
 		note
 			status: skip
 		require
 			n_not_negative: n >= 0
 		do
 			internal_string.remove_head (n)
+		ensure
+			all_removed: n >= old sequence.count implies sequence.is_empty
+			suffix_retained: n < old sequence.count implies sequence = old (sequence.tail (n + 1))
 		end
 
 feature -- Operations
