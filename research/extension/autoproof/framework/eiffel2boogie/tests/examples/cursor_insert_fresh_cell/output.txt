@@ -1,0 +1,18 @@
+======================================
+CURSOR_INSERT_FRESH_CELL (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by CURSOR_INSERT_FRESH_CELL)
+Successfully verified.
+======================================
+CURSOR_INSERT_FRESH_CELL.singly_left
+Successfully verified.
+======================================
+CURSOR_INSERT_FRESH_CELL.singly_right
+Successfully verified.
+======================================
+CURSOR_INSERT_FRESH_CELL.doubly_left
+Successfully verified.
+======================================
+CURSOR_INSERT_FRESH_CELL.doubly_right
+Successfully verified.

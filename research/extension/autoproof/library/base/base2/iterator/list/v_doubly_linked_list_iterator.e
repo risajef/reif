@@ -278,13 +278,18 @@ feature -- Extension
 				check inv end
 				forth
 			end
+		ensure then
+			new_cell_fresh: target.cells [old index_].is_fresh
 		end
 
 	extend_right (v: G)
 			-- Insert `v' to the right of current position. Do not move cursor.
+		local
+			cell: V_DOUBLY_LINKABLE [G]
 		do
 			if attached active as a then
-				target.extend_after (create {V_DOUBLY_LINKABLE [G]}.put (v), a, index_)
+				create cell.put (v)
+				target.extend_after (cell, a, index_)
 			else
 				check from_precondition: False then end
 			end
@@ -292,6 +297,7 @@ feature -- Extension
 		ensure then
 			cell_sequence_front_preserved: target.cells.old_.front (index_) ~ target.cells.front (index_)
 			cell_sequence_tail_preserved: target.cells.old_.tail (index_ + 1) ~ target.cells.tail (index_ + 2)
+			new_cell_fresh: target.cells [index_ + 1].is_fresh
 		end
 
 	insert_left (other: V_ITERATOR [G])
