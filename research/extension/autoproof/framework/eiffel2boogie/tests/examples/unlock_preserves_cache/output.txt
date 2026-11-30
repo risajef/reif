@@ -1,0 +1,15 @@
+======================================
+UNLOCK_PRESERVES_CACHE (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by UNLOCK_PRESERVES_CACHE)
+Successfully verified.
+======================================
+UNLOCK_PRESERVES_CACHE.object_key
+Successfully verified.
+======================================
+UNLOCK_PRESERVES_CACHE.string_key
+Successfully verified.
+======================================
+UNLOCK_PRESERVES_CACHE.hash_key
+Successfully verified.

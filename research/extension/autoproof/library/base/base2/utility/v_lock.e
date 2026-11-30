@@ -99,7 +99,7 @@ feature -- Basic operations
 			observers_effect: observers = old observers
 			item_wrapped: item.is_wrapped
 			wrapped: is_wrapped
-			modify (Current)
+			modify_field (["locked", "owns", "closed"], Current)
 			modify_field ("owner", [item, owns])
 		end
 
