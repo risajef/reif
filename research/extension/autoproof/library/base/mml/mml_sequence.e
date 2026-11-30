@@ -451,7 +451,18 @@ feature -- Convenience
 		end
 
 	no_duplicates: BOOLEAN
+			-- Does every element occur only once under Eiffel `='?
+		local
+			i: INTEGER
 		do
+			from
+				Result := True
+			until
+				i = count or not Result
+			loop
+				i := i + 1
+				Result := index_of (item (i)) = i
+			end
 		end
 
 feature -- {MML_SEQUENCE}

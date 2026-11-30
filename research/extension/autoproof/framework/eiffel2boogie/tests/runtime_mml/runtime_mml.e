@@ -64,6 +64,9 @@ feature {NONE} -- Test driver
 				first_occurrence: items.index_of (first) = 1
 			absent_occurrence: (<<first>>).to_mml_sequence.index_of (equal_text) = 0
 				occurrences_use_identity: items.occurrences (first) = 2
+			duplicate_reference: not items.no_duplicates
+			distinct_references: (<<first, equal_text>>).to_mml_sequence.no_duplicates
+			empty_is_unique: (create {MML_SEQUENCE [STRING]}).no_duplicates
 			end
 		end
 
