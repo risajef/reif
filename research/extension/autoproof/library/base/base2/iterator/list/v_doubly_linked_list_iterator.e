@@ -323,6 +323,9 @@ feature -- Extension
 				check inv_only ("sequence_definition", "after_definition") end
 				forth
 			end
+		ensure then
+			prefix_cells_preserved: target.cells.front (old index_ - 1) ~ (old target.cells).front (old index_ - 1)
+			suffix_cells_preserved: target.cells.tail (index_) ~ (old target.cells).tail (old index_)
 		end
 
 	insert_right (other: V_ITERATOR [G])
@@ -349,6 +352,8 @@ feature -- Extension
 				s = other.sequence.old_.interval (other.index_.old_, other.index_ - 1)
 				target.sequence ~ (target.sequence.front (index_.old_).old_ +
 							s + target.sequence.tail (index_.old_ + 1).old_)
+				target.cells.front (index_.old_) ~ target.cells.old_.front (index_.old_)
+				target.cells.tail (index_ + 1) ~ target.cells.old_.tail (index_.old_ + 1)
 				target.observers ~ target.observers.old_
 				other.sequence ~ other.sequence.old_
 			until
@@ -356,7 +361,11 @@ feature -- Extension
 			loop
 				check inv_only ("after_definition", "sequence_definition") end
 				v := other.item
+				check retained_prefix: target.cells.front (index_).front (index_.old_) ~ target.cells.front (index_.old_) end
 				extend_right (v)
+				check split_here: target.cells.front (index_).front (index_.old_) ~ target.cells.front (index_.old_) end
+				check split_here: target.cells.front (index_.old_) ~ target.cells.old_.front (index_.old_) end
+				check split_here: target.cells.tail (index_ + 2) ~ target.cells.old_.tail (index_.old_ + 1) end
 				s := s & v
 				check inv_only ("after_definition", "sequence_definition") end
 				forth
@@ -365,6 +374,9 @@ feature -- Extension
 			variant
 				other.sequence.count - other.index_
 			end
+		ensure then
+			prefix_cells_preserved: target.cells.front (old index_) ~ (old target.cells).front (old index_)
+			suffix_cells_preserved: target.cells.tail (index_ + 1) ~ (old target.cells).tail (old index_ + 1)
 		end
 
 	merge (other: V_DOUBLY_LINKED_LIST [G])
