@@ -44,6 +44,7 @@ feature {NONE} -- Test driver
 			check
 				ordered: text < other
 				absent: not text.has_substring (other)
+				equality_distinguishes_content: not text.is_equal_ (other)
 			end
 			slice := text + other
 			check concatenated: slice.out.same_string ("ababaababb") end

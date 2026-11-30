@@ -7,7 +7,10 @@ frozen class
 
 inherit
 	V_HASHABLE
-		redefine out end
+		redefine
+			is_equal_,
+			out
+		end
 
 create
 	make_from_string,
@@ -184,6 +187,12 @@ feature -- Status report
 			Result := count = other.count and then matches_at (other, 1)
 		ensure
 			definition: Result = (sequence = other.sequence)
+		end
+
+	is_equal_ (other: like Current): BOOLEAN
+			-- Does `other' have the same characters in the same order?
+		do
+			Result := same_string (other)
 		end
 
 	is_less alias "<" (other: V_STRING): BOOLEAN
