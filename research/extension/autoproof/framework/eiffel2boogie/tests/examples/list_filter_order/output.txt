@@ -1,0 +1,9 @@
+======================================
+LIST_FILTER_ORDER (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LIST_FILTER_ORDER)
+Successfully verified.
+======================================
+LIST_FILTER_ORDER.filter_keeps_order
+Successfully verified.

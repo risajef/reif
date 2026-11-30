@@ -311,6 +311,19 @@ feature -- Specification
 			not s.has (x) implies Result = s
 		end
 
+	lemma_removed_all_step (s: like sequence; x: G)
+			-- Filtering a nonempty sequence retains its last element exactly when it differs from `x'.
+		note
+			status: lemma, static
+		require
+			not_empty: not s.is_empty
+		do
+			use_definition (removed_all (s, x))
+		ensure
+			last_removed: s.last = x implies removed_all (s, x) = removed_all (s.but_last, x)
+			last_retained: s.last /= x implies removed_all (s, x) = removed_all (s.but_last, x) & s.last
+		end
+
 	lemma_removed_all_concat (s1, s2: like sequence; x: G)
 			-- `removed_all' distributes over sequence concatenation.
 		note
