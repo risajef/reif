@@ -139,8 +139,9 @@ feature -- Replacement
 			removed_wrapped: attached old right as r implies r.is_wrapped
 			modify_model (["right", "subjects", "observers"], Current)
 			modify_model (["left", "subjects", "observers"],
-				if attached right as r then r.right else Void end)
-			modify_field ("closed", [Current, if attached right as r then r.right else Void end])
+				if attached right as r and then attached r.right as successor then successor else right end)
+			modify_field ("closed",
+				[Current, if attached right as r and then attached r.right as successor then successor else Current end])
 			modify (right)
 		end
 

@@ -1,0 +1,9 @@
+======================================
+DOUBLY_LINKABLE_REMOVE_TAIL (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by DOUBLY_LINKABLE_REMOVE_TAIL)
+Successfully verified.
+======================================
+DOUBLY_LINKABLE_REMOVE_TAIL.remove_tail
+Successfully verified.
