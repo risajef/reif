@@ -68,6 +68,11 @@ feature -- Access
 			end
 		ensure
 			result_in_bounds: min <= Result and Result <= max
+			full_range_sample: min = {INTEGER}.min_value and max = {INTEGER}.max_value implies
+				Result = random_bits (state, 32)
+			bounded_sample: min /= {INTEGER}.min_value or max /= {INTEGER}.max_value implies
+				Result = (min.to_integer_64 + (random_bits (state, 32).to_natural_32 \\
+					(max.to_integer_64 - min.to_integer_64 + {INTEGER_64} 1).to_natural_32).to_integer_64).to_integer_32
 		end
 
 	long_item: INTEGER_64

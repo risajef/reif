@@ -1,0 +1,9 @@
+======================================
+RANDOM_BOUNDED_SAMPLE (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by RANDOM_BOUNDED_SAMPLE)
+Successfully verified.
+======================================
+RANDOM_BOUNDED_SAMPLE.full_range_uses_raw_value
+Successfully verified.
