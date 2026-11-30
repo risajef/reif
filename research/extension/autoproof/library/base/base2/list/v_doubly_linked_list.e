@@ -466,10 +466,15 @@ feature -- Removal
 			-- Remove first element.
 		note
 			explicit: wrapping
+			split_invariants: "not_observer", "cells_domain", "sequence_implementation", "cells_linked", "cells_first", "cells_last", "A2"
+		local
+			detached_head: like first_cell
 		do
 			lemma_cells_distinct
 			unwrap
 			if attached first_cell as f then
+				check split_here: f = cells.first and f.left = Void end
+				first_cell := f.right
 				if count_ = 1 then
 					last_cell := Void
 				else
@@ -478,20 +483,28 @@ feature -- Removal
 						f.unwrap
 						second.unwrap
 						second.put_left (Void)
+						f.put_right (Void)
 						second.wrap
+						detached_head := f
 					else
 						check from_condition: False then end
 					end
 				end
-				first_cell := f.right
+				check split_here: f.left = Void and f.right = Void end
 			end
 			count_ := count_ - 1
 
 			cells := cells.removed_at (1)
 			sequence := sequence.removed_at (1)
+			check split_here: subjects.is_empty end
 			wrap
+			if attached detached_head as old_head then
+				old_head.wrap
+			end
 		ensure then
 			cells_preserved: cells ~ old cells.but_first
+			removed_cell_detached: attached (old cells).first as removed and then
+				removed.left = Void and then removed.right = Void and then removed.is_wrapped
 		end
 
 	remove_back
@@ -505,19 +518,18 @@ feature -- Removal
 			if attached last_cell as l then
 				if count_ = 1 then
 					first_cell := Void
+					last_cell := Void
 				else
 					check cells [cells.count - 1].inv end
 					check split_here: l.left = cells [cells.count - 1] end
 					if attached l.left as second_last then
-						l.unwrap
-						second_last.unwrap
-						second_last.put_right (Void)
-						second_last.wrap
+						check split_here: second_last.right = l end
+						second_last.remove_right
+						last_cell := second_last
 					else
 						check from_condition: False then end
 					end
 				end
-				last_cell := l.left
 			else
 				check from_precondition: False then end
 			end
@@ -531,6 +543,8 @@ feature -- Removal
 			check split_here: True end
 		ensure then
 			cells_preserved: cells ~ old cells.but_last
+			removed_cell_detached: attached (old cells).last as removed and then
+				removed.left = Void and then removed.right = Void and then removed.is_wrapped
 		end
 
 	remove_at (i: INTEGER)
@@ -546,6 +560,8 @@ feature -- Removal
 			end
 		ensure then
 			cells_preserved: cells ~ old cells.removed_at (i)
+			removed_cell_detached: attached (old cells) [i] as removed and then
+				removed.left = Void and then removed.right = Void and then removed.is_wrapped
 		end
 
 	wipe_out
@@ -699,13 +715,9 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 			if attached c.right as r then
 				check index_ + 1 < cells.count implies r.right = cells [index_ + 2] end
 				if r.right = Void then
-					unwrap_all (create {MML_SET [ANY]}.singleton (c) & r)
-					c.put_right (Void)
-					c.wrap
 					last_cell := c
-				else
-					c.remove_right
 				end
+				c.remove_right
 			else
 				check from_precondition: False then end
 			end
@@ -722,6 +734,8 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 			cells ~ old cells.removed_at (index_ + 1)
 			wrapped: is_wrapped
 			modify_model ("sequence", Current)
+			removed_cell_detached: attached (old cells) [index_ + 1] as removed and then
+				removed.left = Void and then removed.right = Void and then removed.is_wrapped
 		end
 
 	merge_after (other: V_DOUBLY_LINKED_LIST [G]; c: detachable V_DOUBLY_LINKABLE [G]; index_: INTEGER)

@@ -1,0 +1,15 @@
+======================================
+DOUBLY_LINKED_REMOVAL_DETACHES_CELL (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by DOUBLY_LINKED_REMOVAL_DETACHES_CELL)
+Successfully verified.
+======================================
+DOUBLY_LINKED_REMOVAL_DETACHES_CELL.remove_front
+Successfully verified.
+======================================
+DOUBLY_LINKED_REMOVAL_DETACHES_CELL.remove_back
+Successfully verified.
+======================================
+DOUBLY_LINKED_REMOVAL_DETACHES_CELL.remove_at
+Successfully verified.
