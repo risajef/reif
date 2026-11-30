@@ -346,6 +346,8 @@ feature -- Extension
 		ensure then
 			prefix_cells_preserved: target.cells.front (old index_ - 1) ~ (old target.cells).front (old index_ - 1)
 			suffix_cells_preserved: target.cells.tail (index_) ~ (old target.cells).tail (old index_)
+			inserted_cells_fresh: ∀ j: (old index_) |..| (index_ - 1) ¦
+				(attached target.cells [j] as c and then c.is_fresh)
 		end
 
 	insert_right (other: V_ITERATOR [G])
