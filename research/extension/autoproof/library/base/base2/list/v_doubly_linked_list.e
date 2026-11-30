@@ -396,21 +396,27 @@ feature -- Extension
 			it: V_DOUBLY_LINKED_LIST_ITERATOR [G]
 			s: like sequence
 		do
+			check inv_only ("lower_definition", "cells_domain") end
+			check input.inv_only ("index_constraint") end
+			check input.index_ >= 1 end
 			if i = 1 then
 				prepend (input)
 			else
 				from
 					it := at (i - 1)
 					check input.inv_only ("subjects_definition", "index_constraint", "no_observers") end
-					check inv_only ("lower_definition") end
 					create s
 				invariant
 					1 <= input.index_ and input.index_ <= input.sequence.count + 1
+					input.sequence = input.sequence.old_
+					input.target /= Current
 					i - 1 <= it.index_
 					it.index_ <= it.sequence.count
 					it.index_ - i + 1 = input.index_ - input.index_.old_
 					s = input.sequence.interval (input.index_.old_, input.index_ - 1)
 					sequence ~ sequence.old_.front (i - 1) + s + sequence.old_.tail (i)
+					cells.front (i - 1) ~ cells.old_.front (i - 1)
+					cells.tail (it.index_ + 1) ~ cells.old_.tail (i)
 					is_wrapped
 					input.is_wrapped
 					it.is_wrapped
@@ -420,8 +426,12 @@ feature -- Extension
 				until
 					input.after
 				loop
+					check prefix_before_extension: cells.front (it.index_).front (i - 1) ~ cells.front (i - 1) end
 					check it.inv_only ("no_observers", "subjects_definition", "sequence_definition") end
 					it.extend_right (input.item)
+					check split_here: cells.front (it.index_).front (i - 1) ~ cells.front (i - 1) end
+					check split_here: cells.front (i - 1) ~ cells.old_.front (i - 1) end
+					check split_here: cells.tail (it.index_ + 2) ~ cells.old_.tail (i) end
 					s := s & input.item
 					check it.inv_only ("sequence_definition") end
 					it.forth
@@ -429,8 +439,14 @@ feature -- Extension
 				variant
 					input.sequence.count - input.index_
 				end
+				check input_consumed: input.index_ = input.sequence.count + 1 end
+				check inserted_values: s ~ input.sequence.tail (input.index_.old_) end
+				check remaining_cells: cells.tail (i + s.count) ~ cells.old_.tail (i) end
 				forget_iterator (it)
 			end
+		ensure then
+			prefix_cells_preserved: cells.front (i - 1) ~ (old cells).front (i - 1)
+			suffix_cells_preserved: cells.tail (i + (input.sequence.count - old input.index_ + 1)) ~ (old cells).tail (i)
 		end
 
 feature -- Removal
