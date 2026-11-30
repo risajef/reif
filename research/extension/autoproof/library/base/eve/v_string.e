@@ -575,10 +575,30 @@ feature -- Specification
 			-- Hash code in terms of abstract state.
 		note
 			explicit: contracts
-			status: ghost
+			status: ghost, functional
 		do
-			Result := 1
+			Result := hash_of (sequence)
 		end
+
+feature {NONE} -- Hash model
+
+	hash_of (characters: like sequence): INTEGER
+			-- The base-256 rolling hash used by STRING_8.
+		note
+			status: functional, ghost, static
+		require
+			reads ([])
+			decreases (characters)
+		do
+			Result := if characters.is_empty then 0 else
+				characters.last.code.to_natural_8.to_integer_32 +
+					(if characters.count = 1 then 0 else (hash_of (characters.but_last) \\ 8388593) * 256 end)
+			end
+		ensure
+			non_negative: Result >= 0
+		end
+
+feature -- Specification
 
 	is_model_equal (other: like Current): BOOLEAN
 			-- Is the abstract state of `Current' equal to that of `other'?

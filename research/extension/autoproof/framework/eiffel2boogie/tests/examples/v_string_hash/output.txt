@@ -1,0 +1,9 @@
+======================================
+V_STRING_HASH (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by V_STRING_HASH)
+Successfully verified.
+======================================
+V_STRING_HASH.hash_of_one_character
+Successfully verified.

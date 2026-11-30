@@ -62,6 +62,8 @@ feature {NONE} -- Test driver
 			slice := text + empty
 			check concatenation_with_empty: slice.same_string (text) end
 
+			create slice.make_from_string ("a")
+			check single_character_hash: slice.hash_code = 97 end
 			create slice.make_from_string ("ab")
 			slice.multiply (3)
 			check all_copies: slice.out.same_string ("ababab") end
