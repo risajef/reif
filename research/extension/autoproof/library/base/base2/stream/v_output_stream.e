@@ -54,39 +54,41 @@ feature -- Replacement
 		do
 			check inv_only ("position_in_scope") end
 			check input.inv_only ("finite_current_item", "finite_off") end
-			from
-			invariant
-				is_wrapped and input.is_wrapped
-				inv and input.inv
-				subjects ~ subjects.old_
-				has_output_positions implies output_position >= output_position.old_
-				has_output_positions implies output_contents.count = output_contents.old_.count
-				has_output_positions and output_position > output_position.old_ implies
-					1 <= output_position.old_ and then output_position - 1 <= output_contents.count
-				has_output_positions implies
-					(∀ j: 1 |..| output_contents.count ¦
-						(j < output_position.old_ or j >= output_position) implies output_contents [j] = output_contents.old_ [j])
-				has_output_positions and input.has_finite_input and not subjects [input] implies
-					output_position - output_position.old_ <= input.remaining_input.old_.count and then
-					input.remaining_input = input.remaining_input.old_.without_prefix (output_position - output_position.old_)
-				has_output_positions and output_position > output_position.old_ and input.has_finite_input and not subjects [input] implies
-					(∀ j: output_position.old_ |..| (output_position - 1) ¦
-						output_contents [j] = input.remaining_input.old_ [j - output_position.old_ + 1])
-				subjects_wrapped: ∀ s: subjects ¦
-						s.is_wrapped and
-						∀ o: s.observers ¦ o /= Current implies o.is_open
-				decreases ([])
-			until
-				off or input.off
-			loop
-				v := input.item
-				check has_output_positions implies output_contents.domain [output_position] end
-				check has_output_positions and input.has_finite_input and not subjects [input] implies
-					output_position - output_position.old_ < input.remaining_input.old_.count and then
-					v = input.remaining_input.old_ [output_position - output_position.old_ + 1]
+			if not (off or input.off) then
+				from
+				invariant
+					is_wrapped and input.is_wrapped
+					inv and input.inv
+					subjects ~ subjects.old_
+					has_output_positions implies output_position >= output_position.old_
+					has_output_positions implies output_contents.count = output_contents.old_.count
+					has_output_positions and output_position > output_position.old_ implies
+						1 <= output_position.old_ and then output_position - 1 <= output_contents.count
+					has_output_positions implies
+						(∀ j: 1 |..| output_contents.count ¦
+							(j < output_position.old_ or j >= output_position) implies output_contents [j] = output_contents.old_ [j])
+					has_output_positions and input.has_finite_input and not subjects [input] implies
+						output_position - output_position.old_ <= input.remaining_input.old_.count and then
+						input.remaining_input = input.remaining_input.old_.without_prefix (output_position - output_position.old_)
+					has_output_positions and output_position > output_position.old_ and input.has_finite_input and not subjects [input] implies
+						(∀ j: output_position.old_ |..| (output_position - 1) ¦
+							output_contents [j] = input.remaining_input.old_ [j - output_position.old_ + 1])
+					subjects_wrapped: ∀ s: subjects ¦
+							s.is_wrapped and
+							∀ o: s.observers ¦ o /= Current implies o.is_open
+					decreases ([])
+				until
+					off or input.off
+				loop
+					v := input.item
+					check has_output_positions implies output_contents.domain [output_position] end
+					check has_output_positions and input.has_finite_input and not subjects [input] implies
+						output_position - output_position.old_ < input.remaining_input.old_.count and then
+						v = input.remaining_input.old_ [output_position - output_position.old_ + 1]
+					end
+					output (v)
+					input.forth
 				end
-				output (v)
-				input.forth
 			end
 		ensure
 			off_effect: off_ or input.box.is_empty
@@ -101,8 +103,16 @@ feature -- Replacement
 					output_contents [j] = (old input.remaining_input) [j - old output_position + 1])
 			input_advanced: has_output_positions and input.has_finite_input and not old subjects [input] implies
 				input.remaining_input = (old input.remaining_input).without_prefix (output_position - old output_position)
-			modify (Current, subjects)
-			modify_model ("box", input)
+			modify (if off_ or input.box.is_empty then
+				create {MML_SET [ANY]}
+			else
+				subjects & Current
+			end)
+			modify_model ("box", if off_ or input.box.is_empty then
+				create {MML_SET [V_INPUT_STREAM [G]]}
+			else
+				create {MML_SET [V_INPUT_STREAM [G]]}.singleton (input)
+			end)
 		end
 
 	pipe_n (input: V_INPUT_STREAM [G]; n: INTEGER)
@@ -123,41 +133,43 @@ feature -- Replacement
 		do
 			check inv_only ("position_in_scope") end
 			check input.inv_only ("finite_current_item", "finite_off") end
-			from
-			invariant
-				0 <= i and i <= n
-				is_wrapped and input.is_wrapped
-				inv and input.inv
-				subjects ~ subjects.old_
-				has_output_positions implies output_position = output_position.old_ + i
-				has_output_positions implies output_contents.count = output_contents.old_.count
-				has_output_positions and i > 0 implies
-					1 <= output_position.old_ and then output_position - 1 <= output_contents.count
-				has_output_positions implies
-					(∀ j: 1 |..| output_contents.count ¦
-						(j < output_position.old_ or j >= output_position) implies output_contents [j] = output_contents.old_ [j])
-				input.has_finite_input and not subjects [input] implies
-					i <= input.remaining_input.old_.count and then
-					input.remaining_input = input.remaining_input.old_.without_prefix (i)
-				has_output_positions and i > 0 and input.has_finite_input and not subjects [input] implies
-					(∀ j: output_position.old_ |..| (output_position - 1) ¦
-						output_contents [j] = input.remaining_input.old_ [j - output_position.old_ + 1])
-				subjects_wrapped: ∀ s: subjects ¦
-						s.is_wrapped and
-						∀ o: s.observers ¦ o /= Current implies o.is_open
-			until
-				i = n or off or input.off
-			loop
-				v := input.item
-				check has_output_positions implies output_contents.domain [output_position] end
-				check input.has_finite_input and not subjects [input] implies
-					i < input.remaining_input.old_.count and then v = input.remaining_input.old_ [i + 1]
+			if n > 0 and then not (off or input.off) then
+				from
+				invariant
+					0 <= i and i <= n
+					is_wrapped and input.is_wrapped
+					inv and input.inv
+					subjects ~ subjects.old_
+					has_output_positions implies output_position = output_position.old_ + i
+					has_output_positions implies output_contents.count = output_contents.old_.count
+					has_output_positions and i > 0 implies
+						1 <= output_position.old_ and then output_position - 1 <= output_contents.count
+					has_output_positions implies
+						(∀ j: 1 |..| output_contents.count ¦
+							(j < output_position.old_ or j >= output_position) implies output_contents [j] = output_contents.old_ [j])
+					input.has_finite_input and not subjects [input] implies
+						i <= input.remaining_input.old_.count and then
+						input.remaining_input = input.remaining_input.old_.without_prefix (i)
+					has_output_positions and i > 0 and input.has_finite_input and not subjects [input] implies
+						(∀ j: output_position.old_ |..| (output_position - 1) ¦
+							output_contents [j] = input.remaining_input.old_ [j - output_position.old_ + 1])
+					subjects_wrapped: ∀ s: subjects ¦
+							s.is_wrapped and
+							∀ o: s.observers ¦ o /= Current implies o.is_open
+				until
+					i = n or off or input.off
+				loop
+					v := input.item
+					check has_output_positions implies output_contents.domain [output_position] end
+					check input.has_finite_input and not subjects [input] implies
+						i < input.remaining_input.old_.count and then v = input.remaining_input.old_ [i + 1]
+					end
+					output (v)
+					input.forth
+					i := i + 1
+				variant
+					n - i
 				end
-				output (v)
-				input.forth
-				i := i + 1
-			variant
-				n - i
 			end
 		ensure
 			transferred_count: has_output_positions implies 0 <= output_position - old output_position and output_position - old output_position <= n
@@ -172,8 +184,16 @@ feature -- Replacement
 					output_contents [j] = (old input.remaining_input) [j - old output_position + 1])
 			input_advanced: has_output_positions and input.has_finite_input and not old subjects [input] implies
 				input.remaining_input = (old input.remaining_input).without_prefix (output_position - old output_position)
-			modify_model ("box", input)
-			modify (Current, subjects)
+			modify (if n = 0 or off_ or input.box.is_empty then
+				create {MML_SET [ANY]}
+			else
+				subjects & Current
+			end)
+			modify_model ("box", if n = 0 or off_ or input.box.is_empty then
+				create {MML_SET [V_INPUT_STREAM [G]]}
+			else
+				create {MML_SET [V_INPUT_STREAM [G]]}.singleton (input)
+			end)
 		end
 
 feature -- Specification

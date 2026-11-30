@@ -1,0 +1,15 @@
+======================================
+STREAM_COPY_NO_OP (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by STREAM_COPY_NO_OP)
+Successfully verified.
+======================================
+STREAM_COPY_NO_OP.zero_limit
+Successfully verified.
+======================================
+STREAM_COPY_NO_OP.exhausted_output
+Successfully verified.
+======================================
+STREAM_COPY_NO_OP.exhausted_input
+Successfully verified.
