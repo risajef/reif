@@ -137,6 +137,16 @@ feature -- Cursor movement
 			advanced_state: state = old (next (next (state)))
 		end
 
+feature {NONE} -- Search preparation
+
+	prepare_search
+			-- The generator is already at a readable position.
+		note
+			status: nonvariant
+			explicit: contracts, wrapping
+		do
+		end
+
 feature -- Specification
 
 	has_finite_input: BOOLEAN

@@ -54,6 +54,7 @@ feature -- Cursor movement
 		require
 			subjects_closed: ∀ s: subjects ¦ s.is_wrapped
 		do
+			prepare_search
 			check inv_only ("finite_current_item", "finite_off") end
 			from
 			invariant
@@ -61,10 +62,10 @@ feature -- Cursor movement
 				is_wrapped
 				inv_only ("finite_current_item", "finite_off")
 				∀ s: subjects ¦ s.is_wrapped
-				has_finite_input and not box.old_.is_empty implies
-					remaining_input.count <= remaining_input.old_.count and then
-					remaining_input = remaining_input.old_.tail (remaining_input.old_.count - remaining_input.count + 1) and then
-					(∀ j: 1 |..| (remaining_input.old_.count - remaining_input.count) ¦ remaining_input.old_ [j] /= v)
+				has_finite_input implies
+					remaining_input.count <= searchable_input.old_.count and then
+					remaining_input = searchable_input.old_.tail (searchable_input.old_.count - remaining_input.count + 1) and then
+					(∀ j: 1 |..| (searchable_input.old_.count - remaining_input.count) ¦ searchable_input.old_ [j] /= v)
 			until
 				off or else item = v
 			loop
@@ -72,12 +73,31 @@ feature -- Cursor movement
 			end
 		ensure
 			box_effect: box.is_empty or else box.any_item = v
-			remaining_suffix: has_finite_input and not old box.is_empty implies
-				remaining_input.count <= old remaining_input.count and then
-				remaining_input = (old remaining_input).tail (old remaining_input.count - remaining_input.count + 1)
-			skipped_no_matches: has_finite_input and not old box.is_empty implies
-				(∀ j: 1 |..| (old remaining_input.count - remaining_input.count) ¦ (old remaining_input) [j] /= v)
+			readable_search_start: has_finite_input and not old box.is_empty implies old searchable_input = old remaining_input
+			remaining_suffix: has_finite_input implies
+				remaining_input.count <= old searchable_input.count and then
+				remaining_input = (old searchable_input).tail (old searchable_input.count - remaining_input.count + 1)
+			skipped_no_matches: has_finite_input implies
+				(∀ j: 1 |..| (old searchable_input.count - remaining_input.count) ¦ (old searchable_input) [j] /= v)
 			modify_model (["box"], Current)
+		end
+
+feature {NONE} -- Search preparation
+
+	prepare_search
+			-- Move to the first searchable item if there is a position before it.
+		note
+			status: nonvariant
+			explicit: contracts, wrapping
+		require
+			wrapped: is_wrapped
+			subjects_wrapped: ∀ s: subjects ¦ s.is_wrapped
+		deferred
+		ensure
+			wrapped: is_wrapped
+			ready: has_finite_input implies remaining_input = old searchable_input
+			already_readable: not old box.is_empty implies remaining_input = old remaining_input
+			modify_model ("box", Current)
 		end
 
 feature -- Specification
@@ -92,6 +112,17 @@ feature -- Specification
 			reads ([])
 		do
 			Result := False
+		end
+
+	searchable_input: MML_SEQUENCE [G]
+			-- All values searched from the current position when `has_finite_input'.
+		note
+			status: ghost
+			explicit: contracts
+		require
+			reads (Current)
+		do
+			Result := remaining_input
 		end
 
 	remaining_input: MML_SEQUENCE [G]

@@ -1,0 +1,12 @@
+======================================
+STREAM_SEARCH_BOUNDARIES (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by STREAM_SEARCH_BOUNDARIES)
+Successfully verified.
+======================================
+STREAM_SEARCH_BOUNDARIES.search_from_before
+Successfully verified.
+======================================
+STREAM_SEARCH_BOUNDARIES.search_from_after
+Successfully verified.

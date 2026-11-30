@@ -20,6 +20,7 @@ inherit
 			has_finite_input,
 			item,
 			remaining_input,
+			searchable_input,
 			search_forth
 		end
 
@@ -221,9 +222,7 @@ feature -- Cursor movement
 			status: nonvariant
 		do
 			check inv_only ("subjects_definition", "index_constraint", "box_definition") end
-			if before then
-				start
-			end
+			prepare_search
 			from
 			invariant
 				is_wrapped
@@ -232,6 +231,9 @@ feature -- Cursor movement
 				sequence = sequence.old_
 				index_.old_ <= index_ and index_ <= sequence.count + 1
 				not before
+				has_finite_input
+				remaining_input = sequence.tail (index_)
+				searchable_input.old_ = sequence.tail (index_.old_)
 				∀ i: index_.old_.max (1) |..| (index_ - 1) ¦ sequence [i] /= v
 			until
 				after or else item = v
@@ -281,6 +283,22 @@ feature -- Cursor movement
 			modify_model ("index_", Current)
 		end
 
+feature {NONE} -- Search preparation
+
+	prepare_search
+			-- <Precursor>
+		note
+			status: nonvariant
+			explicit: contracts, wrapping
+		do
+			check inv_only ("subjects_definition", "index_constraint", "box_definition") end
+			if before then
+				start
+			end
+		ensure then
+			at_search_start: index_ = (old index_).max (1)
+		end
+
 feature -- Specification
 
 	has_finite_input: BOOLEAN
@@ -292,6 +310,17 @@ feature -- Specification
 			Result := True
 		ensure then
 			definition: Result = True
+		end
+
+	searchable_input: MML_SEQUENCE [G]
+			-- The suffix from the current position, including all items when before.
+		note
+			status: ghost
+			explicit: contracts
+		do
+			Result := sequence.tail (index_)
+		ensure then
+			definition: Result = sequence.tail (index_)
 		end
 
 	remaining_input: MML_SEQUENCE [G]
