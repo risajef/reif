@@ -1,0 +1,9 @@
+======================================
+DOUBLY_LINKABLE_INSERT_AT_TAIL (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by DOUBLY_LINKABLE_INSERT_AT_TAIL)
+Successfully verified.
+======================================
+DOUBLY_LINKABLE_INSERT_AT_TAIL.append_cell
+Successfully verified.

@@ -99,7 +99,8 @@ feature -- Replacement
 			back_wrapped: back.is_wrapped
 			right_wrapped: attached old right as old_right implies old_right.is_wrapped
 			modify_model (["right", "subjects", "observers"], [Current, back])
-			modify_model (["left", "subjects", "observers"], [right, front])
+			modify_model (["left", "subjects", "observers"],
+				[front, if attached right as successor then successor else front end])
 		end
 
 	remove_right
