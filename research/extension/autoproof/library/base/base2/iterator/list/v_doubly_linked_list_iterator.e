@@ -372,6 +372,7 @@ feature -- Extension
 		ensure
 			sequence_effect: sequence ~ old (sequence.front (index_) + other.sequence + sequence.tail (index_ + 1))
 			other_sequence_effect: other.sequence.is_empty
+			cells_effect: target.cells = old (target.cells.front (index_) + other.cells + target.cells.tail (index_ + 1))
 			modify_model ("sequence", Current)
 			modify_model ("sequence", [target, other])
 		end

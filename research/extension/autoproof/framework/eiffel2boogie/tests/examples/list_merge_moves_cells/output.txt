@@ -1,0 +1,9 @@
+======================================
+LIST_MERGE_MOVES_CELLS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LIST_MERGE_MOVES_CELLS)
+Successfully verified.
+======================================
+LIST_MERGE_MOVES_CELLS.merge_moves_cell
+Successfully verified.
