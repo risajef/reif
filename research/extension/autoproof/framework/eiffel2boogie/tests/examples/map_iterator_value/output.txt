@@ -1,0 +1,9 @@
+======================================
+MAP_ITERATOR_VALUE (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by MAP_ITERATOR_VALUE)
+Successfully verified.
+======================================
+MAP_ITERATOR_VALUE.key_value_agree
+Successfully verified.

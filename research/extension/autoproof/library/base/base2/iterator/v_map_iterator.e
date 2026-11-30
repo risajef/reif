@@ -1,4 +1,4 @@
-note
+﻿note
 	description: "Iterators to read from maps in linear order."
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
@@ -72,6 +72,7 @@ feature -- Specification
 			Result := m.sequence_image (seq)
 		ensure
 			same_count: Result.count = seq.count
+			indexed_values: ∀ i: 1 |..| seq.count ¦ Result [i] = m [seq [i]]
 		end
 
 	is_model_equal (other: like Current): BOOLEAN
