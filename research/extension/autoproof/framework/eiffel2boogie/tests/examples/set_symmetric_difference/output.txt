@@ -1,0 +1,9 @@
+======================================
+SET_SYMMETRIC_DIFFERENCE (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by SET_SYMMETRIC_DIFFERENCE)
+Successfully verified.
+======================================
+SET_SYMMETRIC_DIFFERENCE.self_difference
+Successfully verified.

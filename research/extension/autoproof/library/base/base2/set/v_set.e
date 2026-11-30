@@ -485,7 +485,9 @@ feature -- Removal
 			else
 				wipe_out
 			end
+			check split_here: other = Current implies set.is_empty end
 		ensure
+			self_difference: other = Current implies set.is_empty
 			set_effect_old: ∀ x: old set ¦ other.set_has (x).old_ or set [x]
 			set_effect_other: ∀ x: other.set.old_ ¦ set_has (x).old_ or set [x]
 			set_effect_new: ∀ x: set ¦ set.old_ [x] or other.set.old_ [x]
