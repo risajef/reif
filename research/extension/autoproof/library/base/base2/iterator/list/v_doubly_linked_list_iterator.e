@@ -335,6 +335,7 @@ feature -- Extension
 		local
 			v: G
 			s: like sequence
+			previous_cells: like target.cells
 		do
 			from
 				check inv_only ("subjects_definition", "no_observers", "A2") end
@@ -354,6 +355,8 @@ feature -- Extension
 							s + target.sequence.tail (index_.old_ + 1).old_)
 				target.cells.front (index_.old_) ~ target.cells.old_.front (index_.old_)
 				target.cells.tail (index_ + 1) ~ target.cells.old_.tail (index_.old_ + 1)
+				fresh_cells: ∀ j: 1 |..| index_ ¦ index_.old_ < j implies
+					(attached target.cells [j] as c and then c.is_fresh)
 				target.observers ~ target.observers.old_
 				other.sequence ~ other.sequence.old_
 			until
@@ -362,7 +365,14 @@ feature -- Extension
 				check inv_only ("after_definition", "sequence_definition") end
 				v := other.item
 				check retained_prefix: target.cells.front (index_).front (index_.old_) ~ target.cells.front (index_.old_) end
+				previous_cells := target.cells
 				extend_right (v)
+				check split_here: ∀ j: 1 |..| index_ ¦ target.cells [j] = previous_cells [j] end
+				check split_here: ∀ j: 1 |..| index_ ¦ index_.old_ < j implies
+					(attached target.cells [j] as c and then c.is_fresh) end
+				check split_here: attached target.cells [index_ + 1] as c and then c.is_fresh end
+				check split_here: ∀ j: 1 |..| (index_ + 1) ¦ index_.old_ < j implies
+					(attached target.cells [j] as c and then c.is_fresh) end
 				check split_here: target.cells.front (index_).front (index_.old_) ~ target.cells.front (index_.old_) end
 				check split_here: target.cells.front (index_.old_) ~ target.cells.old_.front (index_.old_) end
 				check split_here: target.cells.tail (index_ + 2) ~ target.cells.old_.tail (index_.old_ + 1) end
@@ -377,6 +387,8 @@ feature -- Extension
 		ensure then
 			prefix_cells_preserved: target.cells.front (old index_) ~ (old target.cells).front (old index_)
 			suffix_cells_preserved: target.cells.tail (index_ + 1) ~ (old target.cells).tail (old index_ + 1)
+			inserted_cells_fresh: ∀ j: 1 |..| index_ ¦ old index_ < j implies
+				(attached target.cells [j] as c and then c.is_fresh)
 		end
 
 	merge (other: V_DOUBLY_LINKED_LIST [G])
