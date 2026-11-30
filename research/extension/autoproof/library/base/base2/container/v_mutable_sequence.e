@@ -146,15 +146,17 @@ feature -- Replacement
 			other_not_current: other /= Current
 			other_first_not_too_small: other_first >= other.lower_
 			other_last_not_too_large: other_last <= other.upper_
-			other_first_not_too_large: other_first <= other_last + 1
+			other_first_not_too_large: other_first.to_integer_64 <= other_last.to_integer_64 + 1
 			index_not_too_small: index >= lower_
-			enough_space: upper_ - index >= other_last - other_first
+			enough_space: upper_.to_integer_64 - index.to_integer_64 >= other_last.to_integer_64 - other_first.to_integer_64
 			observers_open: ∀ o: observers ¦ o.is_open
 		local
 			other_it: V_SEQUENCE_ITERATOR [G]
 			it: V_MUTABLE_SEQUENCE_ITERATOR [G]
 			j, n: INTEGER
 		do
+			check other_count_representable: other.sequence.count = other.count end
+			check upper_representable: upper_ = upper end
 			n := other_last - other_first + 1
 			if n > 0 then
 				from
@@ -167,7 +169,7 @@ feature -- Replacement
 					it.inv_only ("sequence_definition")
 					it.index_ = idx (index + j)
 					other_it.index_ = other.idx (other_first + j)
-					0 <= j and j <= n
+					0 <= j and j < n
 					upper_ = upper_.old_
 					∀ i: 1 |..| sequence.count ¦ not (idx (index) <= i and i < idx (index + j)) implies
 							sequence [i] = sequence.old_ [i]
@@ -177,20 +179,24 @@ feature -- Replacement
 					modify_model ("index_", other_it)
 					modify_model ("sequence", Current)
 				until
-					j >= n
+					j = n - 1
 				loop
 					it.put (other_it.item)
 					other_it.forth
 					it.forth
 					j := j + 1
+				variant
+					n - 1 - j
 				end
+				it.put (other_it.item)
 
 				other.forget_iterator (other_it)
 				forget_iterator (it)
 			end
 		ensure
 			sequence_domain_effect: sequence.count = old sequence.count
-			sequence_effect: ∀ i: 1 |..| sequence.count ¦ if idx (index) <= i and i < idx (index + other_last - other_first + 1)
+			sequence_effect: ∀ i: 1 |..| sequence.count ¦ if other_first <= other_last and then idx (index) <= i and then
+					i.to_integer_64 - idx (index).to_integer_64 <= other_last.to_integer_64 - other_first.to_integer_64
 					then sequence [i] = other.sequence [i - idx (index) + other.idx (other_first)]
 					else sequence [i] = (old sequence) [i] end
 			observers_restored: observers ~ old observers

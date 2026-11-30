@@ -121,7 +121,7 @@ feature -- Access
 		require
 			l_not_too_small: l >= lower_
 			u_not_too_large: u <= upper_
-			l_not_too_large: l <= u + 1
+			l_not_too_large: l.to_integer_64 <= u.to_integer_64 + 1
 		do
 			check inv; area.inv end
 			check range_fits: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value end
@@ -233,9 +233,9 @@ feature -- Replacement
 		require
 			first_not_too_small: fst >= lower_
 			last_not_too_large: lst <= upper_
-			first_not_too_large: fst <= lst + 1
+			first_not_too_large: fst.to_integer_64 <= lst.to_integer_64 + 1
 			index_not_too_small: index >= lower_
-			enough_space: upper_ - index >= lst - fst
+			enough_space: upper_.to_integer_64 - index.to_integer_64 >= lst.to_integer_64 - fst.to_integer_64
 			observers_open: ∀ o: observers ¦ o.is_open
 		do
 			if lst >= fst then
@@ -244,8 +244,8 @@ feature -- Replacement
 			end
 		ensure
 			sequence_domain_effect: sequence.count = old sequence.count
-			sequence_effect: ∀ i: 1 |..| sequence.count ¦ if idx (index) <= i and i < idx (index + lst - fst + 1)
-					then sequence [i] = (old sequence) [i - index + fst]
+			sequence_effect: ∀ i: 1 |..| sequence.count ¦ if fst <= lst and then idx (index) <= i and then i - idx (index) <= lst - fst
+					then sequence [i] = (old sequence) [i - idx (index) + idx (fst)]
 					else sequence [i] = (old sequence) [i] end
 			modify_model ("sequence", Current)
 		end

@@ -1,0 +1,9 @@
+======================================
+ARRAY_COPY_BOUNDARIES (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by ARRAY_COPY_BOUNDARIES)
+Successfully verified.
+======================================
+ARRAY_COPY_BOUNDARIES.copy_last_integer
+Successfully verified.
