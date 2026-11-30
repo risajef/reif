@@ -360,6 +360,8 @@ feature -- Extension
 			-- Append sequence of values produced by `input'.
 		note
 			status: nonvariant
+		local
+			previous_cells, appended_cells: like cells
 		do
 			from
 			invariant
@@ -370,18 +372,31 @@ feature -- Extension
 				sequence ~ sequence.old_ + input.sequence.interval (input.index_.old_, input.index_ - 1)
 				cells.old_.count <= cells.count
 				cells.front (cells.old_.count) ~ cells.old_
+				fresh_suffix: ∀ j: 1 |..| cells.count ¦ cells.old_.count < j implies (attached cells [j] as c and then c.is_fresh)
 			until
 				input.after
 			loop
+				previous_cells := cells
 				extend_back (input.item)
+				check split_here: cells.count = previous_cells.count + 1 end
+				check split_here: ∀ j: 1 |..| previous_cells.count ¦ cells [j] = previous_cells [j] end
+				check split_here: cells [cells.count] = cells.last end
+				check split_here: cells.last.is_fresh end
 				check appended_prefix: cells.but_last ~ cells.front (cells.count - 1) end
 				check retained_prefix: cells.front (cells.count - 1).front (cells.old_.count) ~ cells.front (cells.old_.count) end
+				check split_here: ∀ j: 1 |..| previous_cells.count ¦ cells.old_.count < j implies
+					(attached cells [j] as c and then c.is_fresh) end
+				check split_here: ∀ j: 1 |..| cells.count ¦ cells.old_.count < j implies
+					(attached cells [j] as c and then c.is_fresh) end
+				appended_cells := cells
 				input.forth
+				check split_here: cells ~ appended_cells end
 			variant
 				input.sequence.count - input.index_
 			end
 		ensure then
 			cells_preserved: cells.front (old cells.count) ~ old cells
+			appended_cells_fresh: ∀ j: 1 |..| cells.count ¦ old cells.count < j implies (attached cells [j] as c and then c.is_fresh)
 		end
 
 	prepend (input: V_ITERATOR [G])
