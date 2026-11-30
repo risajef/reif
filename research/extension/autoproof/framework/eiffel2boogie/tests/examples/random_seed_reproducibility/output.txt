@@ -1,0 +1,9 @@
+======================================
+RANDOM_SEED_REPRODUCIBILITY (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by RANDOM_SEED_REPRODUCIBILITY)
+Successfully verified.
+======================================
+RANDOM_SEED_REPRODUCIBILITY.equal_seeds
+Successfully verified.

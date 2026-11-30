@@ -36,8 +36,10 @@ feature -- Initialization
 		note
 			status: creator
 		do
-			value := (seed.bit_xor (Multiplier) & (({NATURAL_64} 1 |<< Random_bit_count) - 1))
+			value := initial_state (seed)
 			next_value := next (value)
+		ensure
+			seeded_state: state = initial_state (seed)
 		end
 
 feature -- Access
@@ -46,6 +48,8 @@ feature -- Access
 			-- Random integer.
 		do
 			Result := random_bits (value, 32)
+		ensure then
+			state_bits: Result = random_bits (state, 32)
 		end
 
 	bounded_item (min, max: INTEGER): INTEGER
@@ -69,6 +73,8 @@ feature -- Access
 			-- Random 64-bit integer.
 		do
 			Result := (random_bits (value, 32).to_integer_64 |<< 32) + random_bits (next_value, 32)
+		ensure
+			state_bits: Result = (random_bits (state, 32).to_integer_64 |<< 32) + random_bits (next (state), 32)
 		end
 
 --	real_item: REAL
@@ -89,9 +95,11 @@ feature -- Access
 --		end
 
 	fair_bit: BOOLEAN
-			-- True with probability 1/2.
+			-- Is the highest bit of the current state set?
 		do
 			Result := random_bits (value, 1) /= 0
+		ensure
+			state_bit: Result = (random_bits (state, 1) /= 0)
 		end
 
 --	unfair_bit (p: REAL): BOOLEAN
@@ -108,6 +116,8 @@ feature -- Status report
 			-- Is current position off scope?
 		do
 			Result := False
+		ensure then
+			continuous_stream: not Result
 		end
 
 feature -- Cursor movement
@@ -117,6 +127,21 @@ feature -- Cursor movement
 		do
 			value := next (next_value)
 			next_value := next (value)
+		ensure then
+			advanced_state: state = old (next (next (state)))
+		end
+
+feature -- Specification
+
+	state: NATURAL_64
+			-- Internal generator state at the current position.
+		note
+			status: ghost, functional
+			explicit: contracts
+		require
+			reads (Current)
+		do
+			Result := value
 		end
 
 feature {NONE} -- Implementation
@@ -136,10 +161,21 @@ feature {NONE} -- Implementation
 	Increment: NATURAL_64 = 0xB
 			-- Increment used for generation.
 
+	initial_state (seed: NATURAL_64): NATURAL_64
+			-- State associated with `seed'.
+		note
+			status: functional, static
+		require
+			reads ([])
+		do
+			Result := seed.bit_xor (Multiplier) & (({NATURAL_64} 1 |<< Random_bit_count) - 1)
+		end
+
 	random_bits (v: NATURAL_64; n: INTEGER): INTEGER
 			-- Upper `n' random bits of `v'.
 		note
 			explicit: contracts
+			status: functional, static
 		require
 			n_in_bounds: 1 <= n and n <= 32
 			reads ([])
@@ -151,6 +187,7 @@ feature {NONE} -- Implementation
 			-- Next random bit string after `v'.
 		note
 			explicit: contracts
+			status: functional, static
 		require
 			reads ([])
 		do
@@ -171,6 +208,7 @@ feature {NONE} -- Implementation
 
 invariant
 	box_implementation: box = create {like box}.singleton (random_bits (value, 32))
+	next_value_definition: next_value = next (value)
 
 note
 	copyright: "Copyright (c) 1984-2018, Eiffel Software and others"
