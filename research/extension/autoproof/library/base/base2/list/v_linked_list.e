@@ -328,6 +328,8 @@ feature -- Extension
 			else
 				extend_after (create {V_LINKABLE [G]}.put (v), cell_at (i - 1), i - 1)
 			end
+		ensure then
+			cells_preserved: cells.removed_at (i) ~ old cells
 		end
 
 	prepend (input: V_ITERATOR [G])
