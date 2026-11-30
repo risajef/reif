@@ -401,6 +401,8 @@ feature -- Removal
 				check inv end
 				forth
 			end
+		ensure then
+			target_cells_effect: target.cells ~ old (target.cells.removed_at (index_))
 		end
 
 	remove_left
@@ -411,6 +413,8 @@ feature -- Removal
 			back
 			check inv end
 			remove
+		ensure then
+			target_cells_effect: target.cells ~ old (target.cells.removed_at (index_ - 1))
 		end
 
 	remove_right
@@ -422,6 +426,8 @@ feature -- Removal
 				check from_precondition: False then end
 			end
 			check target.inv_only ("bag_definition") end
+		ensure then
+			target_cells_effect: target.cells ~ old (target.cells.removed_at (index_ + 1))
 		end
 
 feature {V_DOUBLY_LINKED_LIST_ITERATOR} -- Implementation

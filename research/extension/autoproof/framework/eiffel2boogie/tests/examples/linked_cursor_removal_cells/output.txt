@@ -1,0 +1,24 @@
+======================================
+LINKED_CURSOR_REMOVAL_CELLS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LINKED_CURSOR_REMOVAL_CELLS)
+Successfully verified.
+======================================
+LINKED_CURSOR_REMOVAL_CELLS.singly_remove
+Successfully verified.
+======================================
+LINKED_CURSOR_REMOVAL_CELLS.singly_remove_left
+Successfully verified.
+======================================
+LINKED_CURSOR_REMOVAL_CELLS.singly_remove_right
+Successfully verified.
+======================================
+LINKED_CURSOR_REMOVAL_CELLS.doubly_remove
+Successfully verified.
+======================================
+LINKED_CURSOR_REMOVAL_CELLS.doubly_remove_left
+Successfully verified.
+======================================
+LINKED_CURSOR_REMOVAL_CELLS.doubly_remove_right
+Successfully verified.
