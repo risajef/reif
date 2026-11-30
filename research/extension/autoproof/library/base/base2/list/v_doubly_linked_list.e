@@ -309,6 +309,7 @@ feature -- Extension
 			check split_here: inv_only ("cells_domain", "sequence_implementation") end
 		ensure then
 			cells_preserved: old cells ~ cells.but_first
+			new_cell_fresh: cells.first.is_fresh
 		end
 
 	extend_back (v: G)
@@ -337,12 +338,15 @@ feature -- Extension
 			check split_here: cells.but_last ~ cells.old_ end
 		ensure then
 			cells_preserved: old cells ~ cells.but_last
+			new_cell_fresh: cells.last.is_fresh
 		end
 
 	extend_at (v: G; i: INTEGER)
 			-- Insert `v' at position `i'.
 		note
 			explicit: wrapping
+		local
+			cell: V_DOUBLY_LINKABLE [G]
 		do
 			check inv end
 			if i = 1 then
@@ -350,10 +354,12 @@ feature -- Extension
 			elseif i = count + 1 then
 				extend_back (v)
 			else
-				extend_after (create {V_DOUBLY_LINKABLE [G]}.put (v), cell_at (i - 1), i - 1)
+				create cell.put (v)
+				extend_after (cell, cell_at (i - 1), i - 1)
 			end
 		ensure then
 			cells_preserved: cells.removed_at (i) ~ old cells
+			new_cell_fresh: cells [i].is_fresh
 		end
 
 	prepend (input: V_ITERATOR [G])
