@@ -273,18 +273,20 @@ feature -- Decomposition
 		end
 
 	interval (lower, upper: INTEGER): MML_SEQUENCE [G]
-			-- Subsequence from `lower' to `upper'.
+			-- Subsequence at indexes in [`lower', `upper'] that exist in Current.
 	local
 			l, u: INTEGER
 			a: ARRAY [G]
 		do
-			-- check is_executable: False then end
 			l := lower.max (1)
-			u := upper.min (count).max (l - 1)
-			create a.make (1, u - l + 1)
-			-- a.array_copy_range (array, l, u, 1)
-            a.area.copy_data(array.area, l - array.lower, 1 - a.lower, u - l + 1)
-			create Result.make_from_array (a)
+			u := upper.min (count)
+			if l <= u then
+				create a.make (1, u - l + 1)
+				a.area.copy_data (array.area, l - array.lower, 0, u - l + 1)
+				create Result.make_from_array (a)
+			else
+				create Result
+			end
 		end
 
 	removed_at (i: INTEGER): MML_SEQUENCE [G]

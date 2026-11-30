@@ -31,6 +31,12 @@ feature {NONE} -- Test driver
 				check removed_last: l_removed.count = 2 and then l_removed [1] = 1 and then l_removed [2] = 2 end
 				l_removed := (<<1, 2, 3>>).to_mml_sequence.removed_at (1)
 				check removed_first: l_removed.count = 2 and then l_removed [1] = 2 and then l_removed [2] = 3 end
+				check
+					interval_after_end: (<<1>>).to_mml_sequence.interval (3, 3).is_empty
+					tail_after_end: (<<1>>).to_mml_sequence.tail ({INTEGER}.max_value).is_empty
+					reversed_interval: (<<1, 2, 3>>).to_mml_sequence.interval (3, 1).is_empty
+					clamped_interval: (<<1, 2, 3>>).to_mml_sequence.interval (0, 2) ~ (<<1, 2>>).to_mml_sequence
+				end
 			else
 				replace_first (l_values, 8, 9)
 			end
