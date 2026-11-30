@@ -1,0 +1,12 @@
+======================================
+LINKED_APPEND_PRESERVES_PREFIX (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LINKED_APPEND_PRESERVES_PREFIX)
+Successfully verified.
+======================================
+LINKED_APPEND_PRESERVES_PREFIX.singly
+Successfully verified.
+======================================
+LINKED_APPEND_PRESERVES_PREFIX.doubly
+Successfully verified.

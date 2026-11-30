@@ -17,6 +17,7 @@ class
 inherit
 	V_LIST [G]
 		redefine
+			append,
 			cursor_capacity_limited,
 			default_create,
 			first,
@@ -360,6 +361,34 @@ feature -- Extension
 		ensure then
 			cells_preserved: cells.removed_at (i) ~ old cells
 			new_cell_fresh: cells [i].is_fresh
+		end
+
+	append (input: V_ITERATOR [G])
+			-- Append sequence of values produced by `input'.
+		note
+			status: nonvariant
+		do
+			from
+			invariant
+				is_wrapped and input.is_wrapped
+				input.inv
+				input.index_.old_ <= input.index_
+				input.index_ <= input.sequence.count + 1
+				sequence ~ sequence.old_ + input.sequence.interval (input.index_.old_, input.index_ - 1)
+				cells.old_.count <= cells.count
+				cells.front (cells.old_.count) ~ cells.old_
+			until
+				input.after
+			loop
+				extend_back (input.item)
+				check appended_prefix: cells.but_last ~ cells.front (cells.count - 1) end
+				check retained_prefix: cells.front (cells.count - 1).front (cells.old_.count) ~ cells.front (cells.old_.count) end
+				input.forth
+			variant
+				input.sequence.count - input.index_
+			end
+		ensure then
+			cells_preserved: cells.front (old cells.count) ~ old cells
 		end
 
 	prepend (input: V_ITERATOR [G])
