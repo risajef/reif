@@ -10,14 +10,22 @@ feature {NONE} -- Test driver
 		local
 			original, exposed: STRING
 			text, other, empty, slice: V_STRING
+			bytes: MML_SEQUENCE [CHARACTER]
 		do
 			create original.make_from_string ("ababa")
 			create text.make_from_string (original)
 			original.put ('z', 1)
 			check independent_input: text [1] = 'a' end
 			exposed := text.out
+			bytes := text.characters_of (exposed)
+			check
+				output_bytes: bytes.count = 5 and then bytes [1] = 'a' and bytes [2] = 'b' and
+					bytes [3] = 'a' and bytes [4] = 'b' and bytes [5] = 'a'
+				different_objects: exposed /= original
+			end
 			exposed.put ('z', 1)
 			check independent_output: text [1] = 'a' end
+			check independent_snapshot: bytes [1] = 'a' end
 
 			create other.make_from_string ("aba")
 			create empty.make_from_string ("")

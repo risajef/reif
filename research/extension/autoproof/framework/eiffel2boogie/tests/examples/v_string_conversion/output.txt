@@ -1,0 +1,9 @@
+======================================
+V_STRING_CONVERSION (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by V_STRING_CONVERSION)
+Successfully verified.
+======================================
+V_STRING_CONVERSION.round_trip
+Successfully verified.

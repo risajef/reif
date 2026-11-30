@@ -27,8 +27,13 @@ feature {NONE} -- Initialization
 		note
 			status: creator
 			status: skip
+		require
+			source_closed: a_string.closed
+			reads (a_string)
 		do
 			internal_string := a_string.twin
+		ensure
+			copied_characters: sequence = characters_of (a_string)
 		end
 
 	make_from_v_string (a_string: V_STRING)
@@ -623,11 +628,41 @@ feature -- Conversion
 	out: STRING
 			-- Independent copy of the characters as a STRING.
 		note
-			status: impure
+			status: impure, skip
 		do
 			Result := internal_string.twin
 		ensure then
+			fresh: Result.is_fresh
+			wrapped: Result.is_wrapped
+			copied_characters: characters_of (Result) = sequence
 			modify ([])
+		end
+
+	characters_of (a_string: STRING): MML_SEQUENCE [CHARACTER]
+			-- Snapshot of the bytes of `a_string', in order.
+		note
+			status: skip
+			explicit: contracts
+		require
+			source_closed: a_string.closed
+			reads (a_string)
+		local
+			bytes: ARRAY [CHARACTER]
+			i, length: INTEGER
+		do
+			length := a_string.count
+			create bytes.make_filled ('%U', 1, length)
+			from
+			until
+				i = length
+			loop
+				i := i + 1
+				bytes [i] := a_string [i]
+			end
+			Result := bytes.to_mml_sequence
+		ensure
+			length_matches: Result.count = a_string.count
+			bytes_match: ∀ k: 1 |..| Result.count ¦ Result [k] = a_string [k]
 		end
 
 feature {NONE} -- Implementation

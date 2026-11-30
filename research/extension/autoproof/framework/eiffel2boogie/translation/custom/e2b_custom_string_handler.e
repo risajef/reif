@@ -39,6 +39,8 @@ feature -- Basic operations
 					-- TODO: the `last_expression' has already been set to a newly created local, calling this method will do that again.
 --				handle_manifest_string_in_body (a_translator, l_string_b)
 				add_init_call (a_translator, l_string_b, a_translator.current_target)
+			else
+				a_translator.process_normal_routine_call (a_feature, a_parameters, True)
 			end
 		end
 
