@@ -245,6 +245,7 @@ feature -- Replacement
 				first_cell := rest
 				check cells.prepended (rest).range = cells.range & rest end
 				cells := cells.prepended (rest)
+				check split_here: ∀ i: 1 |..| cells.count ¦ cells [i] = cells.old_ [cells.count - i + 1] end
 				check old_prefix_step: cells.old_.front (cells.count) ~ (cells.old_.front (cells.count - 1) & rest) end
 				sequence := sequence.prepended (rest.item)
 				rest := next
@@ -264,6 +265,9 @@ feature -- Replacement
 				f.wrap
 			end
 			wrap
+		ensure then
+			cell_count_preserved: cells.count = old cells.count
+			cells_reversed: ∀ i: 1 |..| cells.count ¦ cells [i] = (old cells) [cells.count - i + 1]
 		end
 
 feature -- Extension
