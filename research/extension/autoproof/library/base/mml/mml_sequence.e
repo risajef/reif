@@ -54,9 +54,9 @@ feature {NONE} -- Initialization
 feature -- Properties
 
 	has (x: G): BOOLEAN
-			-- Is `x' contained?
+			-- Does an element equal `x' under Eiffel `='?
 		do
-			Result := array.has (x)
+			Result := index_of (x) /= 0
 		end
 
 	is_empty: BOOLEAN
@@ -79,7 +79,7 @@ feature -- Properties
 				until
 					i > array.count or Result = False
 				loop
-					Result := arr [i] ~ c
+					Result := arr [i] = c
 					i := i + 1
 				end
 			end
@@ -163,15 +163,35 @@ feature -- Measurement
 		end
 
 	occurrences (x: G): INTEGER
-			-- How many times does `x' occur?
+			-- How many elements equal `x' under Eiffel `='?
+		local
+			i: INTEGER
 		do
-			Result := array.occurrences (x)
+			from
+			until
+				i = count
+			loop
+				i := i + 1
+				if item (i) = x then
+					Result := Result + 1
+				end
+			end
 		end
 
 	index_of (x: G): INTEGER
-			-- Position of some occurrence of `x'; out of bounds if `x' does not occur.
+			-- Position of the first occurrence of `x' under Eiffel `=', or zero if absent.
+		local
+			i: INTEGER
 		do
-			Result := array.area.index_of (x, 1)
+			from
+			until
+				i = count or Result /= 0
+			loop
+				i := i + 1
+				if item (i) = x then
+					Result := i
+				end
+			end
 		end
 
 feature -- Comparison
@@ -196,7 +216,7 @@ feature -- Comparison
 		end
 
 	is_prefix_of (other: MML_SEQUENCE [G]): BOOLEAN
-			-- Is this sequence a prefix of `other'?
+			-- Is this sequence a prefix of `other' under Eiffel element equality `='?
 		note
 			maps_to: "Seq#Prefix"
 		local
@@ -208,7 +228,7 @@ feature -- Comparison
 			until
 				i > count or Result = False
 			loop
-				Result := item (i) ~ other.item (i)
+				Result := item (i) = other.item (i)
 				i := i + 1
 			end
 		end

@@ -37,8 +37,33 @@ feature {NONE} -- Test driver
 					reversed_interval: (<<1, 2, 3>>).to_mml_sequence.interval (3, 1).is_empty
 					clamped_interval: (<<1, 2, 3>>).to_mml_sequence.interval (0, 2) ~ (<<1, 2>>).to_mml_sequence
 				end
+				sequence_identity
 			else
 				replace_first (l_values, 8, 9)
+			end
+		end
+
+	sequence_identity
+		local
+			first, equal_text: STRING
+			values: ARRAY [STRING]
+			items, equal_items: MML_SEQUENCE [STRING]
+		do
+			create first.make_from_string ("same")
+			create equal_text.make_from_string ("same")
+			values := <<first, equal_text, first>>
+			values.compare_objects
+			items := values.to_mml_sequence
+			equal_items := (<<equal_text, equal_text, first>>).to_mml_sequence
+			check
+				distinct_equal_strings: first /= equal_text and then first ~ equal_text
+				sequence_equality_uses_identity: not (items ~ equal_items)
+				prefix_uses_identity: not (<<equal_text>>).to_mml_sequence.is_prefix_of (items)
+				constant_uses_identity: not items.is_constant (first)
+			membership_uses_identity: not (<<first>>).to_mml_sequence.has (equal_text)
+				first_occurrence: items.index_of (first) = 1
+			absent_occurrence: (<<first>>).to_mml_sequence.index_of (equal_text) = 0
+				occurrences_use_identity: items.occurrences (first) = 2
 			end
 		end
 
