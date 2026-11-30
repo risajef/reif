@@ -440,8 +440,14 @@ feature -- Removal
 		local
 			it: V_SET_ITERATOR [G]
 			seq: MML_SEQUENCE [G]
+			previous, other_items, original, before_advance: MML_SET [G]
+			eq: MML_RELATION [G, G]
+			representative: G
 		do
-			check inv_only ("locked_non_void", "lock_non_current") end
+			check inv_only ("locked_non_void", "lock_non_current", "items_locked") end
+			original := set
+			eq := lock.equivalence
+			check lock.inv_only ("equivalence_definition") end
 			if other /= Current then
 				from
 					it := other.new_cursor
@@ -452,10 +458,13 @@ feature -- Removal
 					it.is_wrapped
 					inv_only ("items_locked")
 					other.inv_only ("items_locked")
-					lock.inv_only ("owns_definition")
+					lock.inv_only ("owns_definition", "equivalence_definition")
+					eq = lock.equivalence
 					1 <= it.index_ and it.index_ <= seq.count + 1
 					∀ x: set.old_ ¦ other.set_has (x).old_ or set [x]
-					∀ j: 1 |..| (it.index_ - 1) ¦ lock.set_has (set.old_, seq [j]) or set [seq [j]]
+					∀ j: 1 |..| (it.index_ - 1) ¦ eq.image (original) [seq [j]] or set [seq [j]]
+					∀ j: 1 |..| (it.index_ - 1) ¦ eq.image (original) [seq [j]] implies not eq.image (set) [seq [j]]
+					∀ j: it.index_ |..| seq.count ¦ eq.image (set) [seq [j]] = eq.image (original) [seq [j]]
 					∀ x: set ¦ set.old_ [x] or ∃ j: 1 |..| (it.index_ - 1) ¦ x = seq [j]
 					observers ~ observers.old_
 					modify_model (["set", "observers"], Current)
@@ -464,33 +473,72 @@ feature -- Removal
 					it.after
 				loop
 					if attached it.item as v then
+						check it.inv_only ("target_bag_constraint") end
+						seq.lemma_no_duplicates
+						check other.inv_only ("items_locked", "no_duplicates") end
+						check inv_only ("items_locked", "no_duplicates") end
+						check lock.inv_only ("equivalence_definition") end
+						check split_here: ∀ j: 1 |..| seq.count ¦
+							j /= it.index_ implies not seq [j].is_model_equal (v)
+						end
+						check split_here: set_has (v) = eq.image (set) [v] end
+						check split_here: eq.image (set) [v] = eq.image (original) [v] end
+						other_items := seq.range / v
+						previous := set
+						check split_here: not lock.set_has (other_items, v) end
 						if has (v) then
-							check it.inv_only ("target_bag_constraint") end
-							seq.lemma_no_duplicates
-							check other.inv_only ("items_locked", "no_duplicates") end
-							check inv_only ("items_locked", "no_duplicates") end
-							check lock.inv_only ("equivalence_definition") end
+							representative := item (v)
+							v.lemma_transitive (representative, other_items)
+							check split_here: not lock.set_has (other_items, representative) end
 							remove (v)
+							check split_here: not eq.image (set) [v] end
 						else
+							representative := v
 							extend (v)
+							check split_here: set [v] end
+						end
+						check split_here: set = previous / representative or set = previous & representative end
+						check split_here: ∀ j: 1 |..| seq.count ¦
+							j /= it.index_ implies other_items [seq [j]]
+						end
+						check split_here: ∀ probe: other_items ¦ not eq [representative, probe] end
+						lock.lemma_image_preserved (previous, set, other_items, representative, eq)
+						check split_here: ∀ j: 1 |..| seq.count ¦ j /= it.index_ implies
+							eq.image (previous) [seq [j]] = eq.image (set) [seq [j]]
+						end
+						check split_here: ∀ j: 1 |..| it.index_ ¦
+							eq.image (original) [seq [j]] implies not eq.image (set) [seq [j]]
+						end
+						check split_here: ∀ j: (it.index_ + 1) |..| seq.count ¦
+							eq.image (set) [seq [j]] = eq.image (original) [seq [j]]
 						end
 					else
 						check from_loop_exit_condition: False then end
 					end
+					before_advance := set
 					it.forth
+					check split_here: set = before_advance end
+					check split_here: ∀ j: 1 |..| (it.index_ - 1) ¦ eq.image (original) [seq [j]] implies not eq.image (set) [seq [j]] end
+					check split_here: ∀ j: it.index_ |..| seq.count ¦ eq.image (set) [seq [j]] = eq.image (original) [seq [j]] end
+					check split_here: ∀ x: original ¦ other.set_has (x).old_ or set [x] end
+					check split_here: ∀ j: 1 |..| (it.index_ - 1) ¦ eq.image (original) [seq [j]] or set [seq [j]] end
+					check split_here: ∀ x: set ¦ original [x] or ∃ j: 1 |..| (it.index_ - 1) ¦ x = seq [j] end
+					check split_here: True end
 				variant
 					seq.count - it.index_
 				end
+				check split_here: other.set = seq.range end
+				check split_here: ∀ x: other.set ¦ eq.image (original) [x] implies not eq.image (set) [x] end
 				other.forget_iterator (it)
 			else
 				wipe_out
 			end
-			check split_here: other = Current implies set.is_empty end
 		ensure
-			self_difference: other = Current implies set.is_empty
 			set_effect_old: ∀ x: old set ¦ other.set_has (x).old_ or set [x]
 			set_effect_other: ∀ x: other.set.old_ ¦ set_has (x).old_ or set [x]
 			set_effect_new: ∀ x: set ¦ set.old_ [x] or other.set.old_ [x]
+			common_removed: ∀ x: other.set.old_ ¦ set_has (x).old_ implies not set_has (x)
+			self_difference: other = Current implies set.is_empty
 			observers_restored: observers ~ old observers
 			other_observers_restored: other.observers ~ old other.observers
 			modify_model ("set", Current)

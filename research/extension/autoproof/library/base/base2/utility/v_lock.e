@@ -182,6 +182,25 @@ feature -- Specification
 			equal_to_v: Result.is_model_equal (v)
 		end
 
+	lemma_image_preserved (before, after, probes: MML_SET [G]; changed: G; eq: MML_RELATION [G, G])
+			-- Adding or removing `changed' preserves the image at unrelated probes.
+		note
+			status: lemma, static
+			explicit: contracts
+		require
+			single_change: after = before / changed or after = before & changed
+			unrelated: ∀ probe: probes ¦ not eq [changed, probe]
+		do
+			check
+				∀ x: before ¦ x /= changed implies after [x]
+				∀ x: after ¦ x /= changed implies before [x]
+				∀ probe: probes ¦ ∀ x: before ¦ eq [x, probe] implies after [x]
+				∀ probe: probes ¦ ∀ x: after ¦ eq [x, probe] implies before [x]
+			end
+		ensure
+			preserved: ∀ probe: probes ¦ eq.image (before) [probe] = eq.image (after) [probe]
+		end
+
 feature {NONE} -- Implementation
 
 	add_equivalences (x: G)

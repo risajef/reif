@@ -7,3 +7,6 @@ Successfully verified.
 ======================================
 SET_SYMMETRIC_DIFFERENCE.self_difference
 Successfully verified.
+======================================
+SET_SYMMETRIC_DIFFERENCE.distinct_sets
+Successfully verified.

@@ -17,4 +17,24 @@ feature -- Regression
 			modify (s)
 		end
 
+	distinct_sets (s, other: V_SET [ANY]; shared: ANY)
+		note
+			explicit: wrapping, contracts
+		require
+			distinct: s /= other
+			set_wrapped: s.is_wrapped
+			other_wrapped: other.is_wrapped
+			lock_wrapped: s.lock.is_wrapped
+			same_lock: s.lock = other.lock
+			no_observers: s.observers.is_empty
+			shared_in_other: other.set [shared]
+			shared_in_set: s.set_has (shared)
+			distinct_representatives: not s.set [shared]
+		do
+			s.symmetric_subtract (other)
+			check no_equivalent_member: not s.set_has (shared) end
+		ensure
+			modify (s, other)
+		end
+
 end
