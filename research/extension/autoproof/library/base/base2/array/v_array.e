@@ -213,14 +213,19 @@ feature -- Replacement
 	fill (v: G; l, u: INTEGER)
 			-- Put `v' at positions [`l', `u'].
 		do
-			check area.inv end
-			area.fill_with (v, l - lower, u - lower)
+			if l <= u then
+				check area.inv end
+				area.fill_with (v, l - lower, u - lower)
+			end
 		end
 
 	clear (l, u: INTEGER)
 			-- Put default value at positions [`l', `u'].
 		do
-			area.fill_with_default (l - lower, u - lower)
+			if l <= u then
+				check area.inv end
+				area.fill_with_default (l - lower, u - lower)
+			end
 		end
 
 	copy_range_within (fst, lst, index: INTEGER)

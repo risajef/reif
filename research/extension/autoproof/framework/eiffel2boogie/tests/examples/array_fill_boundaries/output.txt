@@ -1,0 +1,9 @@
+======================================
+ARRAY_FILL_BOUNDARIES (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by ARRAY_FILL_BOUNDARIES)
+Successfully verified.
+======================================
+ARRAY_FILL_BOUNDARIES.fill_and_clear_last_integer
+Successfully verified.

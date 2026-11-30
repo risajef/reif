@@ -78,38 +78,42 @@ feature -- Replacement
 		require
 			l_not_too_small: l >= lower_
 			u_not_too_large: u <= upper_
-			l_not_too_large: l <= u + 1
+			l_not_too_large: l.to_integer_64 <= u.to_integer_64 + 1
 			observers_open: ∀ o: observers ¦ o.is_open
 		local
 			it: V_MUTABLE_SEQUENCE_ITERATOR [G]
 			j: INTEGER
 		do
-			from
-				it := at (l)
-				j := l
-			invariant
-				is_wrapped and it.is_wrapped
-				it.inv_only ("sequence_definition")
-				it.index_ = idx (j)
-				l <= j and j <= u + 1
-				upper_ = upper_.old_
-				∀ i: 1 |..| sequence.count ¦ sequence [i] = if idx (l) <= i and i < idx (j) then v else sequence.old_ [i] end
-				modify_model (["index_", "sequence"], it)
-				modify_model ("sequence", Current)
-			until
-				j > u
-			loop
+			if l <= u then
+				from
+					it := at (l)
+					j := l
+				invariant
+					is_wrapped and it.is_wrapped
+					it.inv_only ("sequence_definition")
+					it.index_ = idx (j)
+					l <= j and j <= u
+					upper_ = upper_.old_
+					∀ i: 1 |..| sequence.count ¦ sequence [i] = if idx (l) <= i and i < idx (j) then v else sequence.old_ [i] end
+					modify_model (["index_", "sequence"], it)
+					modify_model ("sequence", Current)
+				until
+					j = u
+				loop
+					it.put (v)
+					it.forth
+					j := j + 1
+				variant
+					u - j
+				end
 				it.put (v)
-				it.forth
-				j := j + 1
+				forget_iterator (it)
 			end
-
-			forget_iterator (it)
 		ensure
 			sequence_domain_effect: sequence.count = old sequence.count
 			sequence_changed_effect: ∀ i: idx (l) |..| idx (u) ¦ sequence [i] = v
-			sequence_front_unchanged: ∀ i: 1 |..| idx (l - 1) ¦ sequence [i] = (old sequence) [i]
-			sequence_tail_unchanged: ∀ i: idx (u + 1) |..| sequence.count ¦ sequence [i] = (old sequence) [i]
+			sequence_front_unchanged: ∀ i: 1 |..| sequence.count ¦ i < idx (l) implies sequence [i] = (old sequence) [i]
+			sequence_tail_unchanged: ∀ i: 1 |..| sequence.count ¦ i > idx (u) implies sequence [i] = (old sequence) [i]
 			observers_restored: observers ~ old observers
 			modify_model (["sequence", "observers"], Current)
 		end
@@ -121,15 +125,15 @@ feature -- Replacement
 		require
 			l_not_too_small: l >= lower_
 			u_not_too_large: u <= upper_
-			l_not_too_large: l <= u + 1
+			l_not_too_large: l.to_integer_64 <= u.to_integer_64 + 1
 			observers_open: ∀ o: observers ¦ o.is_open
 		do
 			fill (({G}).default, l, u)
 		ensure
 			sequence_domain_effect: sequence.count = old sequence.count
 			sequence_changed_effect: ∀ i: idx (l) |..| idx (u) ¦ sequence [i] = ({G}).default
-			sequence_front_unchanged: ∀ i: 1 |..| idx (l - 1) ¦ sequence [i] = (old sequence) [i]
-			sequence_tail_unchanged: ∀ i: idx (u + 1) |..| sequence.count ¦ sequence [i] = (old sequence) [i]
+			sequence_front_unchanged: ∀ i: 1 |..| sequence.count ¦ i < idx (l) implies sequence [i] = (old sequence) [i]
+			sequence_tail_unchanged: ∀ i: 1 |..| sequence.count ¦ i > idx (u) implies sequence [i] = (old sequence) [i]
 			observers_restored: observers ~ old observers
 			modify_model (["sequence", "observers"], Current)
 		end
