@@ -1,0 +1,12 @@
+======================================
+CURSOR_INSERT_PRESERVES_CELLS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by CURSOR_INSERT_PRESERVES_CELLS)
+Successfully verified.
+======================================
+CURSOR_INSERT_PRESERVES_CELLS.singly_left
+Successfully verified.
+======================================
+CURSOR_INSERT_PRESERVES_CELLS.doubly_left
+Successfully verified.

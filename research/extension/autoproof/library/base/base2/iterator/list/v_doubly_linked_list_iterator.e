@@ -262,7 +262,8 @@ feature -- Extension
 		note
 			explicit: wrapping
 		do
-			check inv_only ("subjects_definition") end
+			check inv_only ("subjects_definition", "sequence_definition", "index_constraint") end
+			check target.inv_only ("cells_domain") end
 			if is_first then
 				unwrap
 				target.extend_front (v)
@@ -279,6 +280,7 @@ feature -- Extension
 				forth
 			end
 		ensure then
+			target_cells_effect: target.cells.removed_at (old index_) ~ old target.cells
 			new_cell_fresh: target.cells [old index_].is_fresh
 		end
 
@@ -297,6 +299,7 @@ feature -- Extension
 		ensure then
 			cell_sequence_front_preserved: target.cells.old_.front (index_) ~ target.cells.front (index_)
 			cell_sequence_tail_preserved: target.cells.old_.tail (index_ + 1) ~ target.cells.tail (index_ + 2)
+			target_cells_effect: target.cells.removed_at (index_ + 1) ~ old target.cells
 			new_cell_fresh: target.cells [index_ + 1].is_fresh
 		end
 
