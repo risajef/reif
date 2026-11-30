@@ -191,6 +191,8 @@ feature -- Replacement
 		do
 			check inv end
 			put_cell (v, cell_at (i), i)
+		ensure then
+			cells_preserved: cells ~ old cells
 		end
 
 	reverse

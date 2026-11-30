@@ -271,6 +271,8 @@ feature -- Replacement
 				check from_precondition: False then end
 			end
 			check target.inv_only ("bag_definition") end
+		ensure then
+			target_cells_preserved: target.cells ~ old target.cells
 		end
 
 feature -- Extension

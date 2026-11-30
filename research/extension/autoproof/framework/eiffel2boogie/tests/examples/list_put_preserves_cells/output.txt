@@ -1,0 +1,12 @@
+======================================
+LIST_PUT_PRESERVES_CELLS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LIST_PUT_PRESERVES_CELLS)
+Successfully verified.
+======================================
+LIST_PUT_PRESERVES_CELLS.singly
+Successfully verified.
+======================================
+LIST_PUT_PRESERVES_CELLS.doubly
+Successfully verified.
