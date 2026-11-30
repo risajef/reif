@@ -1,0 +1,9 @@
+======================================
+DOUBLY_LINKABLE_REMOVE_PRESERVES_ITEM (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by DOUBLY_LINKABLE_REMOVE_PRESERVES_ITEM)
+Successfully verified.
+======================================
+DOUBLY_LINKABLE_REMOVE_PRESERVES_ITEM.preserve_item
+Successfully verified.

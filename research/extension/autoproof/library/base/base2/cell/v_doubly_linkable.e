@@ -142,7 +142,7 @@ feature -- Replacement
 				if attached right as r and then attached r.right as successor then successor else right end)
 			modify_field ("closed",
 				[Current, if attached right as r and then attached r.right as successor then successor else Current end])
-			modify (right)
+			modify_field (["left", "right", "subjects", "observers", "closed"], right)
 		end
 
 feature {V_DOUBLY_LINKABLE, V_DOUBLY_LINKED_LIST} -- Replacement
