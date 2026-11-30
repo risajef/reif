@@ -1,0 +1,9 @@
+======================================
+UNBOUNDED_STREAM_COPY (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by UNBOUNDED_STREAM_COPY)
+Successfully verified.
+======================================
+UNBOUNDED_STREAM_COPY.pipe_one_item
+Successfully verified.
