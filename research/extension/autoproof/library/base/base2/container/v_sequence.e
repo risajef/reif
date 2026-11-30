@@ -70,7 +70,7 @@ feature -- Measurement
 			status: nonvariant
 		do
 			check inv end
-			Result := lower + count - 1
+			Result := lower + (count - 1)
 		ensure
 			definition: Result = upper_
 		end
@@ -109,7 +109,9 @@ feature -- Search
 
 	index_of (v: G): INTEGER
 			-- Index of the first occurrence of `v';
-			-- out of range, if `v' does not occur.			
+			-- out of range, if `v' does not occur.
+			-- Return `upper + 1' on a miss, or the smallest integer when
+			-- `upper' is already the largest integer.
 		note
 			status: impure, nonvariant
 		do
@@ -117,13 +119,14 @@ feature -- Search
 			if not is_empty then
 				Result := index_of_from (v, lower)
 			else
-				Result := upper + 1
+				Result := 1
 			end
 			check inv end
 		ensure
-			definition_not_has: not sequence.has (v) implies Result = upper_ + 1
+			definition_not_has: not sequence.has (v) implies
+				Result = (if upper_ = {INTEGER}.max_value then {INTEGER}.min_value else upper_ + 1 end)
 			definition_has: sequence.has (v) implies lower_ <= Result and Result <= upper_ and then sequence [idx (Result)] = v
-			constraint: not sequence.front (idx (Result - 1)).has (v)
+			constraint: sequence.has (v) implies not sequence.front (idx (Result) - 1).has (v)
 			observers_restored: observers ~ old observers
 			modify_model (["observers"], Current)
 		end
@@ -131,25 +134,35 @@ feature -- Search
 	index_of_from (v: G; i: INTEGER): INTEGER
 			-- Index of the first occurrence of `v' starting from position `i';
 			-- out of range, if `v' does not occur.
+			-- Return `upper + 1' on a miss, or the smallest integer when
+			-- `upper' is already the largest integer.
 		note
 			status: impure, nonvariant
 		require
 			has_index: has_index (i)
 		local
 			it: V_SEQUENCE_ITERATOR [G]
+			last_index: INTEGER
 		do
 			it := at (i)
 			it.search_forth (v)
 			if it.off then
-				Result := upper + 1
+				last_index := upper
+				if last_index = {INTEGER}.max_value then
+					Result := {INTEGER}.min_value
+				else
+					Result := last_index + 1
+				end
 			else
 				Result := it.target_index
 			end
 			forget_iterator (it)
 		ensure
-			definition_not_has: not sequence.tail (idx (i)).has (v) implies Result = upper_ + 1
+			definition_not_has: not sequence.tail (idx (i)).has (v) implies
+				Result = (if upper_ = {INTEGER}.max_value then {INTEGER}.min_value else upper_ + 1 end)
 			definition_has: sequence.tail (idx (i)).has (v) implies i <= Result and Result <= upper_ and then sequence [idx (Result)] = v
-			constraint: not sequence.interval (idx (i), idx (Result - 1)).has (v)
+			constraint: sequence.tail (idx (i)).has (v) implies
+				not sequence.interval (idx (i), idx (Result) - 1).has (v)
 			observers_restored: observers ~ old observers
 			modify_model (["observers"], Current)
 		end
@@ -184,13 +197,15 @@ feature -- Iteration
 			-- If `i' is off scope, iterator is off.
 		note
 			status: impure
+		require
+			after_position_representable: i > upper_ implies sequence.count < {INTEGER}.max_value
 		deferred
 		ensure
 			result_fresh: Result.is_fresh
 			result_wrapped: Result.is_wrapped and Result.inv
 			result_in_observers: observers = old observers & Result
 			target_definition: Result.target = Current
-			index_definition_in_bounds: lower_ - 1 <= i and i <= upper_ + 1 implies Result.index_ = i - lower_ + 1
+			index_definition_in_bounds: lower_ <= i and i <= upper_ implies Result.index_ = i - lower_ + 1
 			index_definition_before: i < lower_ implies Result.index_ = 0
 			index_definition_after: i > upper_ implies Result.index_ = sequence.count + 1
 			modify_field (["observers", "closed"], Current)
@@ -219,7 +234,7 @@ feature -- Specification
 		note
 			status: functional, ghost, nonvariant
 		do
-			Result := lower_ + sequence.count - 1
+			Result := lower_ + (sequence.count - 1)
 		end
 
 	idx (i: INTEGER): INTEGER

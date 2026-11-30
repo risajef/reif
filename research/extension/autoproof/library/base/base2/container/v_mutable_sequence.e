@@ -152,36 +152,38 @@ feature -- Replacement
 			j, n: INTEGER
 		do
 			n := other_last - other_first + 1
-			from
-				j := 0
-				other_it := other.at (other_first)
-				it := at (index)
-			invariant
-				is_wrapped and other.is_wrapped
-				it.is_wrapped and other_it.is_wrapped
-				it.inv_only ("sequence_definition")
-				it.index_ = idx (index + j)
-				other_it.index_ = other.idx (other_first + j)
-				0 <= j and j <= n
-				upper_ = upper_.old_
-				∀ i: 1 |..| sequence.count ¦ not (idx (index) <= i and i < idx (index + j)) implies
-						sequence [i] = sequence.old_ [i]
-				∀ i: 1 |..| sequence.count ¦ idx (index) <= i and i < idx (index + j) implies
-						sequence [i] = other.sequence [i - idx (index) + other.idx (other_first)]
-				modify_model (["index_", "sequence"], it)
-				modify_model ("index_", other_it)
-				modify_model ("sequence", Current)
-			until
-				j >= n
-			loop
-				it.put (other_it.item)
-				other_it.forth
-				it.forth
-				j := j + 1
-			end
+			if n > 0 then
+				from
+					j := 0
+					other_it := other.at (other_first)
+					it := at (index)
+				invariant
+					is_wrapped and other.is_wrapped
+					it.is_wrapped and other_it.is_wrapped
+					it.inv_only ("sequence_definition")
+					it.index_ = idx (index + j)
+					other_it.index_ = other.idx (other_first + j)
+					0 <= j and j <= n
+					upper_ = upper_.old_
+					∀ i: 1 |..| sequence.count ¦ not (idx (index) <= i and i < idx (index + j)) implies
+							sequence [i] = sequence.old_ [i]
+					∀ i: 1 |..| sequence.count ¦ idx (index) <= i and i < idx (index + j) implies
+							sequence [i] = other.sequence [i - idx (index) + other.idx (other_first)]
+					modify_model (["index_", "sequence"], it)
+					modify_model ("index_", other_it)
+					modify_model ("sequence", Current)
+				until
+					j >= n
+				loop
+					it.put (other_it.item)
+					other_it.forth
+					it.forth
+					j := j + 1
+				end
 
-			other.forget_iterator (other_it)
-			forget_iterator (it)
+				other.forget_iterator (other_it)
+				forget_iterator (it)
+			end
 		ensure
 			sequence_domain_effect: sequence.count = old sequence.count
 			sequence_effect: ∀ i: 1 |..| sequence.count ¦ if idx (index) <= i and i < idx (index + other_last - other_first + 1)

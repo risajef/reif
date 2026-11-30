@@ -178,7 +178,14 @@ feature -- Iteration
 			explicit: wrapping
 		do
 			check inv end
-			create Result.make (Current, i - lower + 1)
+			if i < lower then
+				create Result.make (Current, 0)
+			elseif i > upper then
+				create Result.make (Current, count + 1)
+			else
+				check area.inv_only ("capacity_constraint") end
+				create Result.make (Current, i - lower + 1)
+			end
 		end
 
 feature -- Comparison

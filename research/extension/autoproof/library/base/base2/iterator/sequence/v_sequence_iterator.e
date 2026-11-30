@@ -26,9 +26,10 @@ feature -- Access
 			not_off: not off
 		do
 			check inv end
-			Result := target.lower + index_ - 1
+			check upper_bound: target.lower_.to_integer_64 + (index_.to_integer_64 - 1) <= target.upper.to_integer_64 end
+			Result := target.lower + (index_ - 1)
 		ensure
-			definition: Result = target.lower + index_ - 1
+			definition: Result = target.lower + (index_ - 1)
 		end
 
 	target: V_SEQUENCE [G]

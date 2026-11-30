@@ -1,0 +1,9 @@
+======================================
+ARRAY_CURSOR_BOUNDARIES (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by ARRAY_CURSOR_BOUNDARIES)
+Successfully verified.
+======================================
+ARRAY_CURSOR_BOUNDARIES.cursor_at_extreme_indexes
+Successfully verified.
