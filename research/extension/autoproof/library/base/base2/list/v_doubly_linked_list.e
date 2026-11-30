@@ -17,6 +17,7 @@ class
 inherit
 	V_LIST [G]
 		redefine
+			cursor_capacity_limited,
 			default_create,
 			first,
 			last,
@@ -164,6 +165,16 @@ feature -- Comparison
 					check from_condition: not attached c2 then end
 				end
 			end
+		end
+
+feature -- Capacity
+
+	cursor_capacity_limited: BOOLEAN
+			-- <Precursor>
+		do
+			Result := False
+		ensure then
+			unlimited: not Result
 		end
 
 feature -- Replacement

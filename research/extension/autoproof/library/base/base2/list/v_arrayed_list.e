@@ -17,6 +17,7 @@ class
 inherit
 	V_LIST [G]
 		redefine
+			cursor_capacity_limited,
 			default_create,
 			is_equal_
 		end
@@ -33,6 +34,16 @@ feature {NONE} -- Initialization
 		ensure then
 			sequence_effect: sequence.is_empty
 			observers_empty: observers.is_empty
+		end
+
+feature -- Capacity
+
+	cursor_capacity_limited: BOOLEAN
+			-- <Precursor>
+		do
+			Result := True
+		ensure then
+			limited: Result
 		end
 
 feature -- Initialization
@@ -72,6 +83,7 @@ feature -- Iteration
 		note
 			status: impure
 		do
+			check inv_only ("cursor_capacity") end
 			create Result.make (Current, i)
 			check Result.inv end
 			check inv_only ("lower_definition") end
@@ -125,6 +137,7 @@ feature -- Extension
 		note
 			explicit: wrapping
 		do
+			check inv_only ("count_definition") end
 			reserve (count_ + 1)
 			unwrap
 			if count_ = 0 then
@@ -144,6 +157,7 @@ feature -- Extension
 		note
 			explicit: wrapping
 		do
+			check inv_only ("count_definition") end
 			reserve (count_ + 1)
 			unwrap
 			count_ := count_ + 1
@@ -190,7 +204,9 @@ feature -- Extension
 		local
 			ic, j, new_capacity: INTEGER
 		do
+			check inv_only ("count_definition") end
 			check input.inv_only ("subjects_definition", "index_constraint", "target_bag_constraint") end
+			check input.index_ >= 1 end
 			ic := input.target.count - input.index + 1
 			reserve (count_ + ic)
 			unwrap
@@ -230,6 +246,7 @@ feature -- Removal
 	remove_front
 			-- Remove first element.
 		do
+			check first_index < capacity end
 			first_index := mod_capacity (first_index + 1)
 			count_ := count_ - 1
 			sequence := sequence.removed_at (1)
@@ -293,17 +310,26 @@ feature {NONE} -- Implementation
 			-- Default value for `capacity'.
 
 	growth_rate: INTEGER = 2
-			-- Minimum number by which underlying array grows when resized.
+			-- Factor by which the underlying array normally grows.
 
 	frozen mod_capacity (i: INTEGER): INTEGER
 			-- `i' modulo `capacity' in range [`0', `capacity' - 1].
 		require
 			array_closed: array.closed
-			i_in_bounds: -1 <= i and i < 2 * array.sequence.count
+			i_in_bounds: -1 <= i and then (i <= capacity or else i - capacity < capacity)
 			inv_only ("array_non_empty")
 			reads (universe)
+		local
+			size: INTEGER
 		do
-			Result := (i + capacity) \\ capacity
+			size := capacity
+			if i < 0 then
+				Result := size - 1
+			elseif i >= size then
+				Result := i - size
+			else
+				Result := i
+			end
 		ensure
 			in_bounds: 0 <= Result and Result < array.sequence.count
 			i = -1 implies Result = array.sequence.count - 1
@@ -318,8 +344,15 @@ feature {NONE} -- Implementation
 			inv_only ("array_non_empty", "first_index_in_bounds")
 			i_in_bounds: 1 <= i and i <= array.sequence.count
 			reads (universe)
+		local
+			remaining: INTEGER
 		do
-			Result := mod_capacity (i - 1 + first_index)
+			remaining := capacity - first_index
+			if i <= remaining then
+				Result := (i - 1) + first_index
+			else
+				Result := (i - 1) - remaining
+			end
 		ensure
 			Result = array_seq_index (i) - 1
 		end
@@ -390,6 +423,7 @@ feature {NONE} -- Implementation
 			explicit: contracts
 		require
 			wrapped: is_wrapped
+			within_cursor_capacity: n < {INTEGER}.max_value
 			observers_open: ∀ o: observers ¦ o.is_open
 		local
 			old_size, new_size: INTEGER
@@ -398,10 +432,10 @@ feature {NONE} -- Implementation
 			unwrap
 			if capacity < n then
 				old_size := capacity
-				grown_capacity := (old_size.to_integer_64 * growth_rate.to_integer_64).min ({INTEGER}.max_value.to_integer_64)
+				grown_capacity := (old_size.to_integer_64 * growth_rate.to_integer_64).min ({INTEGER}.max_value.to_integer_64 - 1)
 				new_size := n.max (grown_capacity.to_integer_32)
 				array.resize (0, new_size - 1)
-				if first_index + count_ > old_size then
+				if count_ > old_size - first_index then
 					array.copy_range_within (first_index, old_size - 1, new_size - old_size + first_index)
 					array.clear (first_index, (old_size - 1).min (new_size - old_size + first_index - 1))
 					first_index := new_size - old_size + first_index
@@ -468,6 +502,7 @@ feature {NONE} -- Specification
 		end
 
 invariant
+	cursor_capacity: sequence.count < {INTEGER}.max_value
 	array_exists: array /= Void
 	owns_definition: owns ~ create {MML_SET [ANY]}.singleton (array)
 	array_non_empty: array.sequence.count > 0

@@ -61,11 +61,24 @@ feature -- Iteration
 			index_definition_in_bounds: 0 <= i and i <= sequence.count + 1 implies Result.index_ = i
 		end
 
+feature -- Capacity
+
+	cursor_capacity_limited: BOOLEAN
+			-- Does this list reserve a 32-bit index for the after position?
+		note
+			explicit: contracts
+		require
+			reads ([])
+		do
+			Result := False
+		end
+
 feature -- Extension
 
 	extend_front (v: G)
 			-- Insert `v' at the front.
 		require
+			within_cursor_capacity: cursor_capacity_limited implies sequence.count + 1 < {INTEGER}.max_value
 			observers_open: ∀ o: observers ¦ o.is_open
 		deferred
 		ensure
@@ -76,6 +89,7 @@ feature -- Extension
 	extend_back (v: G)
 			-- Insert `v' at the back.
 		require
+			within_cursor_capacity: cursor_capacity_limited implies sequence.count + 1 < {INTEGER}.max_value
 			observers_open: ∀ o: observers ¦ o.is_open
 		deferred
 		ensure
@@ -86,6 +100,7 @@ feature -- Extension
 	extend_at (v: G; i: INTEGER)
 			-- Insert `v' at position `i'.
 		require
+			within_cursor_capacity: cursor_capacity_limited implies sequence.count + 1 < {INTEGER}.max_value
 			valid_index: 1 <= i and i <= sequence.count + 1
 			observers_open: ∀ o: observers ¦ o.is_open
 		deferred
@@ -99,6 +114,7 @@ feature -- Extension
 		note
 			status: nonvariant
 		require
+			within_cursor_capacity: cursor_capacity_limited implies sequence.count + input.sequence.tail (input.index_).count < {INTEGER}.max_value
 			not_current: input /= Current
 			different_target: input.target /= Current
 			input_target_wrapped: input.target.is_wrapped
@@ -109,6 +125,8 @@ feature -- Extension
 			invariant
 				is_wrapped and input.is_wrapped
 				input.inv
+				cursor_capacity_limited implies
+					sequence.count + input.sequence.tail (input.index_).count < {INTEGER}.max_value
 				input.index_.old_ <= input.index_
 				input.index_ <= input.sequence.count + 1
 				sequence ~ sequence.old_ + input.sequence.interval (input.index_.old_, input.index_ - 1)
@@ -130,6 +148,7 @@ feature -- Extension
 	prepend (input: V_ITERATOR [G])
 			-- Prepend sequence of values produced by `input'.
 		require
+			within_cursor_capacity: cursor_capacity_limited implies sequence.count + input.sequence.tail (input.index_).count < {INTEGER}.max_value
 			not_current: input /= Current
 			different_target: input.target /= Current
 			input_target_wrapped: input.target.is_wrapped
@@ -147,6 +166,7 @@ feature -- Extension
 	insert_at (input: V_ITERATOR [G]; i: INTEGER)
 			-- Insert starting at position `i' sequence of values produced by `input'.
 		require
+			within_cursor_capacity: cursor_capacity_limited implies sequence.count + input.sequence.tail (input.index_).count < {INTEGER}.max_value
 			valid_index: 1 <= i and i <= sequence.count + 1
 			not_current: input /= Current
 			different_target: input.target /= Current

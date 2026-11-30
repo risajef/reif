@@ -97,6 +97,7 @@ feature -- Cursor movement
 	forth
 			-- Move one position forward.
 		do
+			check inv_only ("index_definition", "cursor_capacity", "box_definition") end
 			index := index + 1
 		end
 
@@ -121,10 +122,12 @@ feature -- Cursor movement
 	go_after
 			-- Go after any position of `target'.
 		do
+			check inv_only ("sequence_definition", "cursor_capacity") end
 			index := target.count + 1
 		end
 
 invariant
+	cursor_capacity: sequence.count < {INTEGER}.max_value
 	index_definition: index_ = index
 
 note

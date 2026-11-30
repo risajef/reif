@@ -64,6 +64,7 @@ feature -- Initialization
 			if other /= Current then
 				unwrap
 				check other.inv_only ("items_locked", "locked_definition", "buckets_owned", "buckets_count", "buckets_non_empty", "lists_definition", "no_duplicates") end
+				check other.buckets.inv_only ("cursor_capacity") end
 				make_empty_buckets (other.capacity, False)
 
 				from
@@ -430,7 +431,7 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 			-- Register a new table with its lock before closing it.
 		require
 			open: is_open
-			n_positive: n > 0
+			n_positive: 0 < n and n < {INTEGER}.max_value
 			no_iterators: observers.is_empty
 			inv_only ("lock_exists", "subjects_definition")
 			lock_wrapped_for_registration: register_client implies lock.is_wrapped
@@ -626,10 +627,10 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 			no_iterators: observers.is_empty
 			lock_wrapped: lock.is_wrapped
 		do
-			check inv end
-			if new_count * target_load_factor // 100 > growth_rate * capacity then
-				resize (capacity * growth_rate)
-			elseif capacity > default_capacity and new_count * target_load_factor // 100 < capacity // growth_rate then
+			check inv; buckets.inv_only ("cursor_capacity") end
+			if new_count.to_integer_64 * target_load_factor // 100 > growth_rate.to_integer_64 * capacity then
+				resize ((capacity.to_integer_64 * growth_rate).min ({INTEGER}.max_value.to_integer_64 - 1).to_integer_32)
+			elseif capacity > default_capacity and new_count.to_integer_64 * target_load_factor // 100 < capacity // growth_rate then
 				resize (capacity // growth_rate)
 			end
 			check inv_only ("locked_definition") end
@@ -644,7 +645,7 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 			-- Resize `buckets' to `c'.
 		require
 			wrapped: is_wrapped
-			c_positive: c > 0
+			c_positive: 0 < c and c < {INTEGER}.max_value
 			no_iterators: observers.is_empty
 			lock_wrapped: lock.is_wrapped
 		local

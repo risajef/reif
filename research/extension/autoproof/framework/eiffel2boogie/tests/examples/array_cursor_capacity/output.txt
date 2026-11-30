@@ -1,0 +1,9 @@
+======================================
+ARRAY_CURSOR_CAPACITY (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by ARRAY_CURSOR_CAPACITY)
+Successfully verified.
+======================================
+ARRAY_CURSOR_CAPACITY.past_largest_traversable_array
+Successfully verified.

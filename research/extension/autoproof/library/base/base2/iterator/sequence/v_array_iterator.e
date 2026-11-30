@@ -36,6 +36,8 @@ feature {NONE} -- Initialization
 			-- Create an iterator at position `i' in `t'.
 		note
 			status: creator
+		require
+			target_within_cursor_capacity: t.sequence.count < {INTEGER}.max_value
 		do
 			target := t
 			target.add_iterator (Current)
@@ -67,7 +69,7 @@ feature -- Initialization
 			target_wrapped: target.is_wrapped
 			other_target_wrapped: other.target.is_wrapped
 		do
-			check other.inv_only ("index_constraint", "sequence_definition", "default_owns", "index_definition") end
+			check other.inv_only ("index_constraint", "sequence_definition", "default_owns", "index_definition", "cursor_capacity") end
 			check inv_only ("no_observers", "subjects_definition", "A2", "default_owns") end
 			if other /= Current then
 				target.forget_iterator (Current)

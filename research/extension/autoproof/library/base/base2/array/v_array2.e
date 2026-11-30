@@ -36,7 +36,7 @@ feature {NONE} -- Initialization
 			status: creator
 		require
 			valid_dimensions: (n = 0 and m = 0) or (n > 0 and m > 0)
-			representable_count: n.to_integer_64 * m.to_integer_64 <= {INTEGER}.max_value
+			representable_count: n.to_integer_64 * m.to_integer_64 < {INTEGER}.max_value
 		do
 			row_count := n
 			column_count := m
@@ -56,7 +56,7 @@ feature {NONE} -- Initialization
 			status: creator
 		require
 			valid_dimensions: (n = 0 and m = 0) or (n > 0 and m > 0)
-			representable_count: n.to_integer_64 * m.to_integer_64 <= {INTEGER}.max_value
+			representable_count: n.to_integer_64 * m.to_integer_64 < {INTEGER}.max_value
 		do
 			row_count := n
 			column_count := m
@@ -257,6 +257,7 @@ feature -- Specification
 		end
 
 invariant
+	cursor_capacity: sequence.count < {INTEGER}.max_value
 	array_exists: array /= Void
 	owns_definition: owns ~ create {MML_SET [ANY]}.singleton (array)
 	array_lower_definition: array.lower_ = 1

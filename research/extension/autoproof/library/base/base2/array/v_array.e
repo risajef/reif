@@ -3,6 +3,7 @@
 			Indexable containers with arbitrary bounds, whose elements are stored in a continuous memory area.
 			Random access is constant time, but resizing requires memory reallocation and copying elements, and takes linear time.
 			The logical size of array is the same as the physical size of the underlying memory area.
+			One position is reserved for the after cursor, so count is less than INTEGER.max_value.
 		]"
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
@@ -36,7 +37,7 @@ feature {NONE} -- Initialization
 			status: creator
 		require
 			valid_indexes: l.to_integer_64 <= u.to_integer_64 + 1
-			representable_count: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value
+			representable_count: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value - 1
 		do
 			if l <= u then
 				lower := l
@@ -60,7 +61,7 @@ feature {NONE} -- Initialization
 			status: creator
 		require
 			valid_indexes: l.to_integer_64 <= u.to_integer_64 + 1
-			representable_count: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value
+			representable_count: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value - 1
 		do
 			if l <= u then
 				lower := l
@@ -124,7 +125,7 @@ feature -- Access
 			l_not_too_large: l.to_integer_64 <= u.to_integer_64 + 1
 		do
 			check inv; area.inv end
-			check range_fits: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value end
+			check range_fits: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value - 1 end
 			create Result.make (l, u)
 			check Result.inv end
 			Result.copy_range (Current, l, u, Result.lower)
@@ -262,7 +263,7 @@ feature -- Resizing
 			explicit: wrapping
 		require
 			valid_indexes: l.to_integer_64 <= u.to_integer_64 + 1
-			representable_count: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value
+			representable_count: u.to_integer_64 - l.to_integer_64 < {INTEGER}.max_value - 1
 			observers_open: ∀ o: observers ¦ o.is_open
 		local
 			new_count, x, y: INTEGER
@@ -314,7 +315,7 @@ feature -- Resizing
 		require
 			observers_open: ∀ o: observers ¦ o.is_open
 			representable_count: is_empty or else
-				i.max (upper).to_integer_64 - i.min (lower).to_integer_64 < {INTEGER}.max_value
+				i.max (upper).to_integer_64 - i.min (lower).to_integer_64 < {INTEGER}.max_value - 1
 		do
 			check inv end
 			if is_empty then
@@ -343,7 +344,7 @@ feature -- Resizing
 		require
 			observers_open: ∀ o: observers ¦ o.is_open
 			representable_count: is_empty or else
-				i.max (upper).to_integer_64 - i.min (lower).to_integer_64 < {INTEGER}.max_value
+				i.max (upper).to_integer_64 - i.min (lower).to_integer_64 < {INTEGER}.max_value - 1
 		do
 			include (i)
 			put (v, i)
@@ -394,6 +395,7 @@ feature -- Specification
 		end
 
 invariant
+	cursor_capacity: sequence.count < {INTEGER}.max_value
 	storage_initialized: has_storage
 	area_exists: area /= Void
 	lower_definition: lower_ = lower

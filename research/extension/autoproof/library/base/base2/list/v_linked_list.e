@@ -17,6 +17,7 @@ frozen class
 inherit
 	V_LIST [G]
 		redefine
+			cursor_capacity_limited,
 			default_create,
 			first,
 			last,
@@ -180,6 +181,16 @@ feature -- Comparison
 					end
 				end
 			end
+		end
+
+feature -- Capacity
+
+	cursor_capacity_limited: BOOLEAN
+			-- <Precursor>
+		do
+			Result := False
+		ensure then
+			unlimited: not Result
 		end
 
 feature -- Replacement
