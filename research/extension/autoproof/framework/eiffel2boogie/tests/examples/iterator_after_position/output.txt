@@ -1,0 +1,9 @@
+======================================
+ITERATOR_AFTER_POSITION (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by ITERATOR_AFTER_POSITION)
+Successfully verified.
+======================================
+ITERATOR_AFTER_POSITION.past_last
+Successfully verified.
