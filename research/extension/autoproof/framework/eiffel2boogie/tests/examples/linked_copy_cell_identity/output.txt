@@ -1,0 +1,12 @@
+======================================
+LINKED_COPY_CELL_IDENTITY (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LINKED_COPY_CELL_IDENTITY)
+Successfully verified.
+======================================
+LINKED_COPY_CELL_IDENTITY.singly
+Successfully verified.
+======================================
+LINKED_COPY_CELL_IDENTITY.doubly
+Successfully verified.

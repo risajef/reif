@@ -60,6 +60,8 @@ feature -- Initialization
 			observers_open: ∀ o: observers ¦ o.is_open
 			sequence_effect: sequence ~ other.sequence
 			other_sequence_effect: other.sequence ~ old other.sequence
+			self_copy_preserves_cells: other = Current implies cells ~ old cells
+			copied_cells_fresh: other /= Current implies (∀ j: 1 |..| cells.count ¦ attached cells [j] as c and then c.is_fresh)
 			observers_preserved: other.observers ~ old other.observers
 			modify_model ("sequence", Current)
 			modify_field (["observers", "closed"], other)
@@ -607,6 +609,7 @@ feature -- Removal
 			create cells
 			create sequence
 		ensure then
+			empty_cells: cells.is_empty
 			old_cells_wrapped: ∀ c: owns.old_ ¦ c.is_wrapped
 			cells_exist: (old cells).non_void
 			cells_linked: is_linked (old cells)
