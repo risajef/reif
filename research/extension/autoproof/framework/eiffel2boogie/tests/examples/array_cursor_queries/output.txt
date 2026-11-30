@@ -7,3 +7,6 @@ Successfully verified.
 ======================================
 ARRAY_CURSOR_QUERIES.read_cursor_at_integer_endpoints
 Successfully verified.
+======================================
+ARRAY_CURSOR_QUERIES.write_cursor_at_upper_integer_endpoint
+Successfully verified.

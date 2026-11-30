@@ -25,4 +25,15 @@ feature -- Regression
 			end
 		end
 
+	write_cursor_at_upper_integer_endpoint
+		local
+			values: V_ARRAY [INTEGER]
+			cursor: V_ARRAY_ITERATOR [INTEGER]
+		do
+			create values.make_filled ({INTEGER}.max_value, {INTEGER}.max_value, 7)
+			cursor := values.at ({INTEGER}.max_value)
+			cursor.put (9)
+			check updated: cursor.item = 9 end
+		end
+
 end

@@ -101,8 +101,9 @@ feature -- Replacement
 	put (v: G)
 			-- Replace item at current position with `v'.
 		do
-			check target.inv end
-			target.put (v, target.lower + index - 1)
+			check inv; target.inv end
+			check upper_bound: target.lower_.to_integer_64 + (index_.to_integer_64 - 1) <= target.upper.to_integer_64 end
+			target.put (v, target.lower + (index - 1))
 			check target.inv end
 		end
 
