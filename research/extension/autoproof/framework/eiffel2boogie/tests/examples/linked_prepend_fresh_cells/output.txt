@@ -1,0 +1,12 @@
+======================================
+LINKED_PREPEND_FRESH_CELLS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LINKED_PREPEND_FRESH_CELLS)
+Successfully verified.
+======================================
+LINKED_PREPEND_FRESH_CELLS.singly
+Successfully verified.
+======================================
+LINKED_PREPEND_FRESH_CELLS.doubly
+Successfully verified.

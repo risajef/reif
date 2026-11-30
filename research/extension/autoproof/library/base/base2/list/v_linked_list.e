@@ -413,35 +413,19 @@ feature -- Extension
 				extend_front (input.item)
 				input.forth
 
-				from
-					it := new_cursor
-				invariant
-					1 <= input.index_ and input.index_ <= input.sequence.count + 1
-					1 <= it.index_ and it.index_ <= it.sequence.count
-					it.index_ = input.index_ - input.index_.old_
-					sequence ~ input.sequence.interval (input.index_.old_, input.index_ - 1) + sequence.old_
-					is_wrapped
-					input.is_wrapped
-					it.is_wrapped
-					it.target = Current
-					observers = observers.old_ & it
-					∀ o: observers.old_ ¦ o.is_open
-					cells.old_ ~ cells.tail (it.index_ + 1)
-				until
-					input.after
-				loop
-					check it.inv_only ("no_observers", "subjects_definition", "sequence_definition") end
-					it.extend_right (input.item)
-					check it.inv_only ("sequence_definition") end
-					it.forth
-					input.forth
-				variant
-					input.sequence.count - input.index_
-				end
+				it := new_cursor
+				check it.inv_only ("subjects_definition", "sequence_definition") end
+				check split_here: it.index_ = 1 end
+				check split_here: cells.front (1).first = cells.first end
+				it.insert_right (input)
+				check split_here: cells.front (1).first = cells.first end
+				check split_here: attached cells.first as c and then c.is_fresh end
 				forget_iterator (it)
 			end
 		ensure then
 			cells_preserved: old cells ~ cells.tail (input.sequence.count - old input.index_ + 2)
+			prepended_cells_fresh: ∀ j: 1 |..| (input.sequence.count - old input.index_ + 1) ¦
+				(attached cells [j] as c and then c.is_fresh)
 		end
 
 	insert_at (input: V_ITERATOR [G]; i: INTEGER)
