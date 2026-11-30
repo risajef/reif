@@ -98,14 +98,14 @@ feature -- Replacement
 				has_output_positions implies output_position = output_position.old_ + i
 				has_output_positions implies output_contents.count = output_contents.old_.count
 				has_output_positions and i > 0 implies
-					1 <= output_position.old_ and output_position <= output_contents.count + 1
+					1 <= output_position.old_ and then output_position - 1 <= output_contents.count
 				has_output_positions implies
 					(∀ j: 1 |..| output_contents.count ¦
 						(j < output_position.old_ or j >= output_position) implies output_contents [j] = output_contents.old_ [j])
 				input.has_finite_input and not subjects [input] implies
 					i <= input.remaining_input.old_.count and then
-					input.remaining_input = input.remaining_input.old_.tail (i + 1)
-				has_output_positions and input.has_finite_input and not subjects [input] implies
+					input.remaining_input = input.remaining_input.old_.without_prefix (i)
+				has_output_positions and i > 0 and input.has_finite_input and not subjects [input] implies
 					(∀ j: output_position.old_ |..| (output_position - 1) ¦
 						output_contents [j] = input.remaining_input.old_ [j - output_position.old_ + 1])
 				subjects_wrapped: ∀ s: subjects ¦
@@ -132,11 +132,12 @@ feature -- Replacement
 			other_positions_preserved: has_output_positions implies
 				(∀ j: 1 |..| output_contents.count ¦
 					(j < old output_position or j >= output_position) implies output_contents [j] = (old output_contents) [j])
-			copied_values: has_output_positions and input.has_finite_input and not old subjects [input] implies
+			copied_values: has_output_positions and output_position > old output_position and
+				input.has_finite_input and not old subjects [input] implies
 				(∀ j: old output_position |..| (output_position - 1) ¦
 					output_contents [j] = (old input.remaining_input) [j - old output_position + 1])
 			input_advanced: has_output_positions and input.has_finite_input and not old subjects [input] implies
-				input.remaining_input = (old input.remaining_input).tail (output_position - old output_position + 1)
+				input.remaining_input = (old input.remaining_input).without_prefix (output_position - old output_position)
 			modify_model ("box", input)
 			modify (Current, subjects)
 		end

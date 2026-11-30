@@ -152,6 +152,7 @@ axiom (forall<T> s: Seq T, n: int, j: int :: { Seq#Item(Seq#Take(s,n), j) } {:we
 
 // Sequence without its prefix of length howMany    
 function Seq#Drop<T>(s: Seq T, howMany: int): Seq T;
+axiom (forall<T> s: Seq T :: { Seq#Drop(s, 0) } Seq#Drop(s, 0) == s);
 axiom (forall<T> s: Seq T, n: int :: { Seq#Length(Seq#Drop(s,n)) }
   // (n < 0 ==> Seq#Length(Seq#Drop(s,n)) == Seq#Length(s)) &&
   // (n <= Seq#Length(s) ==> Seq#Length(Seq#Drop(s,n)) == Seq#Length(s) - n) &&
@@ -169,6 +170,10 @@ axiom (forall<T> s: Seq T, n: int, j: int :: { Seq#Item(Seq#Drop(s,n), j) } {:we
 // First element
 function {: inline } Seq#First<T>(q: Seq T): T
 { Seq#Item(q, 1) } 
+axiom (forall<T> q: Seq T, n: int ::
+  { Seq#First(Seq#Drop(q, n)) }
+  0 <= n && n < Seq#Length(q)
+  ==> Seq#First(Seq#Drop(q, n)) == Seq#Item(q, n + 1));
 
 // Last element
 function {: inline } Seq#Last<T>(q: Seq T): T
@@ -176,7 +181,11 @@ function {: inline } Seq#Last<T>(q: Seq T): T
 
 // Sequence with the first element removed
 function {: inline } Seq#ButFirst<T>(q: Seq T): Seq T
-{ Seq#Drop(q, 1) } 
+{ Seq#Drop(q, 1) }
+axiom (forall<T> q: Seq T, n: int ::
+  { Seq#ButFirst(Seq#Drop(q, n)) }
+  0 <= n && n < Seq#Length(q)
+  ==> Seq#ButFirst(Seq#Drop(q, n)) == Seq#Drop(q, n + 1));
 axiom (forall<T> source, target: Seq T, i: int ::
   { Seq#Equal(source, Seq#ButFirst(target)), Seq#Item(target, i) }
   2 <= i && i <= Seq#Length(target) && Seq#Equal(source, Seq#ButFirst(target))

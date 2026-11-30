@@ -34,6 +34,9 @@ feature {NONE} -- Test driver
 				check
 					interval_after_end: (<<1>>).to_mml_sequence.interval (3, 3).is_empty
 					tail_after_end: (<<1>>).to_mml_sequence.tail ({INTEGER}.max_value).is_empty
+					without_prefix_zero: (<<1, 2>>).to_mml_sequence.without_prefix (0) ~ (<<1, 2>>).to_mml_sequence
+					without_prefix_one: (<<1, 2>>).to_mml_sequence.without_prefix (1) ~ (<<2>>).to_mml_sequence
+					without_prefix_maximum: (<<1>>).to_mml_sequence.without_prefix ({INTEGER}.max_value).is_empty
 					reversed_interval: (<<1, 2, 3>>).to_mml_sequence.interval (3, 1).is_empty
 					clamped_interval: (<<1, 2, 3>>).to_mml_sequence.interval (0, 2) ~ (<<1, 2>>).to_mml_sequence
 				end

@@ -292,6 +292,20 @@ feature -- Decomposition
 --			Result = interval (lower, count)
 		end
 
+	without_prefix (n: INTEGER): MML_SEQUENCE [G]
+			-- Sequence after skipping up to `n' leading elements.
+		note
+			maps_to: "Seq#Drop"
+		require
+			n_non_negative: n >= 0
+		do
+			if n >= count then
+				create Result
+			else
+				Result := tail (n + 1)
+			end
+		end
+
 	interval (lower, upper: INTEGER): MML_SEQUENCE [G]
 			-- Subsequence at indexes in [`lower', `upper'] that exist in Current.
 	local
