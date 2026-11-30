@@ -1,0 +1,12 @@
+======================================
+LINKED_INSERT_AT_FRESH_CELLS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LINKED_INSERT_AT_FRESH_CELLS)
+Successfully verified.
+======================================
+LINKED_INSERT_AT_FRESH_CELLS.singly
+Successfully verified.
+======================================
+LINKED_INSERT_AT_FRESH_CELLS.doubly
+Successfully verified.
