@@ -61,6 +61,15 @@ def remove_counterexamples(text):
     return '\n'.join(result)
 
 
+def order_diagnostics(text):
+    # Solver failure order can vary within a routine. Keep routine order and every diagnostic.
+    separator = "\n--------------------------------------\n"
+    diagnostic = r"(?:Line: \d+\. |Postcondition \w+ may be violated\. Disable)[^\n]*"
+    group = rf"^{diagnostic}(?:{separator}{diagnostic})+"
+    return re.sub(group, lambda match: separator.join(sorted(match[0].split(separator))),
+                  text, flags=re.MULTILINE)
+
+
 def run_test(directory, options, compiler, args):
     classes = [src.stem.upper() for src in sorted(directory.glob("*.e"))]
     if not classes:
@@ -79,11 +88,11 @@ def run_test(directory, options, compiler, args):
     if re.search(r"^(?:Boogie:|Inconclusive result)", proof_output, re.MULTILINE):
         print(f"{directory.name}: solver did not complete verification\n{full_output}")
         return "error"
-    proof_output = remove_counterexamples(proof_output.strip())
+    proof_output = order_diagnostics(remove_counterexamples(proof_output.strip()))
     expected_path = directory / "output.txt"
     if args.store:
         expected_path.write_text(proof_output)
-    expected = expected_path.read_text().strip()
+    expected = order_diagnostics(expected_path.read_text().strip())
     if proof_output == expected:
         print(f"{directory.name}: successful")
         return "passed"
