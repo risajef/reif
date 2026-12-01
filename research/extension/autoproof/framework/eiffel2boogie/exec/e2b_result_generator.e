@@ -114,8 +114,9 @@ feature -- Basic operations
 				l_errors.after or Result
 			loop
 				l_error := l_errors.item
-				Result := not l_error.is_warning and
-					l_error.context_class.is_same_class (a_class) and then
+				Result := not l_error.is_warning and then
+					attached l_error.context_class as l_context_class and then
+					l_context_class.is_same_class (a_class) and then
 					((l_error.context_feature = Void) or else -- The whole class has an error
 						(a_feature /= Void and then l_error.context_feature.rout_id_set.first = a_feature.rout_id_set.first)) -- or we are asking about a feature and that feature has an error
 				l_errors.forth
