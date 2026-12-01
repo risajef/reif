@@ -580,6 +580,7 @@ feature -- Removal
 		do
 			it := new_cursor
 			it.search_forth (v)
+			check inv_only ("cells_domain", "cells_exist", "sequence_implementation") end
 			it.remove
 			check it.inv_only ("target_bag_constraint", "sequence_definition") end
 			forget_iterator (it)
@@ -587,7 +588,9 @@ feature -- Removal
 			cells_effect: ∃ j: 1 |..| sequence.count.old_ ¦
 				sequence.old_ [j] = v and
 				not sequence.old_.front (j - 1).has (v) and
-				cells ~ cells.old_.removed_at (j)
+				cells ~ cells.old_.removed_at (j) and then
+				(attached cells.old_ [j] as removed and then removed.is_wrapped and then
+					removed.left = Void and then removed.right = Void and then removed.item = v)
 		end
 
 	wipe_out
