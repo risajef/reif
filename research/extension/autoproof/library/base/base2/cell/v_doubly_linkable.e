@@ -67,6 +67,9 @@ feature -- Replacement
 			segment_end: back.right = Void
 			detached_segment: front /= Current and back /= Current and back /= right
 			connected_segment: front.reaches_right (back)
+			receiver_outside_segment: front = back or else not front.reaches_right (Current)
+			successor_outside_segment: front = back or else
+				(attached right as successor implies not front.reaches_right (successor))
 		do
 			unwrap_all (
 				create {MML_SET [ANY]}
@@ -248,6 +251,52 @@ feature -- Segment specification
 			end
 		ensure
 			reachable_last: reaches_right (segment.last)
+			modify ([])
+		end
+
+	lemma_disjoint_segment (segment: MML_SEQUENCE [V_DOUBLY_LINKABLE [G]]; receiver, successor: V_DOUBLY_LINKABLE [G])
+			-- The complete right path recorded by 'segment' reaches its last cell and excludes the splice neighbors.
+		note
+			status: ghost
+			explicit: wrapping
+		require
+			nonempty_segment: not segment.is_empty
+			bounded_segment: segment.count <= {INTEGER}.max_value
+			starts_here: segment.first = Current
+			attached_cells: segment.non_void
+			last_closed: segment.last.closed
+			ends_at_tail: segment.last.right = Void
+			linked: ∀ j: 1 |..| (segment.count - 1) ¦ segment [j].right = segment [j + 1]
+			neighbors_closed: receiver.closed and successor.closed
+			neighbors_outside: not segment.has (receiver) and not segment.has (successor)
+			reads (universe)
+		local
+			i, hops: INTEGER
+		do
+			from
+				i := segment.count
+				hops := {INTEGER}.max_value - (i - 1)
+				check not reaches_right_within (Void, receiver, hops - 1) end
+				check not reaches_right_within (Void, successor, hops - 1) end
+			invariant
+				in_domain: 1 <= i and i <= segment.count
+				hops_left: hops = {INTEGER}.max_value - (i - 1)
+				reachable_from_suffix: reaches_right_within (segment [i], segment.last, hops)
+				receiver_excluded: not reaches_right_within (segment [i], receiver, hops)
+				successor_excluded: not reaches_right_within (segment [i], successor, hops)
+			until
+				i = 1
+			loop
+				check adjacent: segment [i - 1].right = segment [i] end
+				i := i - 1
+				hops := hops + 1
+			variant
+				i - 1
+			end
+		ensure
+			reachable_last: reaches_right (segment.last)
+			receiver_unreachable: not reaches_right (receiver)
+			successor_unreachable: not reaches_right (successor)
 			modify ([])
 		end
 

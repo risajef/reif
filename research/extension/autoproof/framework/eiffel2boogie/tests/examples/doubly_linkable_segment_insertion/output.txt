@@ -8,7 +8,7 @@ Successfully verified.
 DOUBLY_LINKABLE_SEGMENT_INSERTION.reject_disconnected_endpoints
 Verification failed.
 
-Line: 20. Precondition connected_segment may be violated on call to {V_DOUBLY_LINKABLE}.insert_right.
+Line: 24. Precondition connected_segment may be violated on call to {V_DOUBLY_LINKABLE}.insert_right.
 ======================================
 DOUBLY_LINKABLE_SEGMENT_INSERTION.insert_connected_segment
 Successfully verified.

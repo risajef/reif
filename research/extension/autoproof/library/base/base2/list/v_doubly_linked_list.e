@@ -814,6 +814,9 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 			suffix_values := sequence.tail (index_ + 1)
 			original_ownership := owns
 			transferred_ownership := other.owns
+			check split_here: ∀ x: original_ownership ¦ x.owner = Current end
+			check split_here: ∀ x: transferred_ownership ¦ x.owner = other end
+			check split_here: original_ownership.is_disjoint (transferred_ownership) end
 			check split_here: is_linked (prefix) and is_linked (suffix) end
 			prefix.lemma_concatenated_range (suffix)
 			check split_here: cells ~ prefix + suffix end
@@ -832,16 +835,19 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 				check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
 			else
 				check index_ < cells.count implies c.right = cells [index_ + 1] end
-				if c.right = Void then
-					last_cell := other_last
-					c.connect_right (other_first)
-					check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
-				else
-					other_first.lemma_reaches_right (transferred)
+				if attached c.right as next_cell then
+					check split_here: index_ < cells.count end
+					check split_here: original_ownership [c] and original_ownership [next_cell] end
+					check split_here: not transferred.has (c) and not transferred.has (next_cell) end
+					other_first.lemma_disjoint_segment (transferred, c, next_cell)
 					check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
 					c.insert_right (other_first, other_last)
 					check split_here: ∀ x: original_ownership ¦ x.is_wrapped end
 					check split_here: ∀ x: transferred_ownership ¦ x.is_wrapped end
+					check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
+				else
+					last_cell := other_last
+					c.connect_right (other_first)
 					check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
 				end
 			end

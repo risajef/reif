@@ -1,0 +1,13 @@
+======================================
+DOUBLY_LINKABLE_SEGMENT_OVERLAP (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by DOUBLY_LINKABLE_SEGMENT_OVERLAP)
+Successfully verified.
+======================================
+DOUBLY_LINKABLE_SEGMENT_OVERLAP.reject_overlapping_segment
+Verification failed.
+
+Line: 20. Precondition receiver_outside_segment may be violated on call to {V_DOUBLY_LINKABLE}.insert_right.
+--------------------------------------
+Line: 20. Precondition successor_outside_segment may be violated on call to {V_DOUBLY_LINKABLE}.insert_right.
