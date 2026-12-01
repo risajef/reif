@@ -1,0 +1,15 @@
+======================================
+DOUBLY_LINKED_CURSOR_DETACHES_CELL (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by DOUBLY_LINKED_CURSOR_DETACHES_CELL)
+Successfully verified.
+======================================
+DOUBLY_LINKED_CURSOR_DETACHES_CELL.remove
+Successfully verified.
+======================================
+DOUBLY_LINKED_CURSOR_DETACHES_CELL.remove_left
+Successfully verified.
+======================================
+DOUBLY_LINKED_CURSOR_DETACHES_CELL.remove_right
+Successfully verified.

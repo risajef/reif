@@ -421,6 +421,8 @@ feature -- Removal
 		note
 			explicit: wrapping
 		do
+			check target.inv_only ("cells_domain", "cells_exist", "owns_definition") end
+			check inv_only ("index_constraint", "sequence_definition") end
 			if is_first then
 				unwrap
 				target.remove_front
@@ -438,6 +440,10 @@ feature -- Removal
 			end
 		ensure then
 			target_cells_effect: target.cells ~ old (target.cells.removed_at (index_))
+			removed_cell_detached: attached old (target.cells [index_]) as removed and then
+				removed.left = Void and then removed.right = Void and then removed.is_wrapped
+			removed_item_preserved: attached old (target.cells [index_]) as former_cell implies
+				former_cell.item = old (target.cells [index_].item)
 		end
 
 	remove_left
@@ -445,11 +451,17 @@ feature -- Removal
 		note
 			explicit: wrapping
 		do
+			check target.inv_only ("cells_domain", "cells_exist", "owns_definition") end
+			check inv_only ("index_constraint", "sequence_definition") end
 			back
 			check inv end
 			remove
 		ensure then
 			target_cells_effect: target.cells ~ old (target.cells.removed_at (index_ - 1))
+			removed_cell_detached: attached old (target.cells [index_ - 1]) as removed and then
+				removed.left = Void and then removed.right = Void and then removed.is_wrapped
+			removed_item_preserved: attached old (target.cells [index_ - 1]) as former_cell implies
+				former_cell.item = old (target.cells [index_ - 1].item)
 		end
 
 	remove_right
@@ -463,6 +475,10 @@ feature -- Removal
 			check target.inv_only ("bag_definition") end
 		ensure then
 			target_cells_effect: target.cells ~ old (target.cells.removed_at (index_ + 1))
+			removed_cell_detached: attached old (target.cells [index_ + 1]) as removed and then
+				removed.left = Void and then removed.right = Void and then removed.is_wrapped
+			removed_item_preserved: attached old (target.cells [index_ + 1]) as former_cell implies
+				former_cell.item = old (target.cells [index_ + 1].item)
 		end
 
 feature {V_DOUBLY_LINKED_LIST_ITERATOR} -- Implementation
