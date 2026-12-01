@@ -87,5 +87,6 @@ invariant
 	owns_definition: owns = create {MML_SET [ANY]}.singleton (data)
 	data_not_empty: data.sequence.count > 0
 	index_in_range: 1 <= data_index and data_index <= data.sequence.count
+	count_in_range: 0 <= count and count <= data.sequence.count
 
 end
