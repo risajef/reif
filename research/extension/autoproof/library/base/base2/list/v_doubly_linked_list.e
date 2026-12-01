@@ -835,10 +835,15 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 				if c.right = Void then
 					last_cell := other_last
 					c.connect_right (other_first)
+					check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
 				else
+					other_first.lemma_reaches_right (transferred)
+					check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
 					c.insert_right (other_first, other_last)
+					check split_here: ∀ x: original_ownership ¦ x.is_wrapped end
+					check split_here: ∀ x: transferred_ownership ¦ x.is_wrapped end
+					check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
 				end
-				check split_here: ∀ x: original_ownership + transferred_ownership ¦ x.is_wrapped end
 			end
 			check split_here: True end
 			count_ := count_ + other_count

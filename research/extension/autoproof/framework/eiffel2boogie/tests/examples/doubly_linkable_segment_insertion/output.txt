@@ -1,0 +1,14 @@
+======================================
+DOUBLY_LINKABLE_SEGMENT_INSERTION (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by DOUBLY_LINKABLE_SEGMENT_INSERTION)
+Successfully verified.
+======================================
+DOUBLY_LINKABLE_SEGMENT_INSERTION.reject_disconnected_endpoints
+Verification failed.
+
+Line: 20. Precondition connected_segment may be violated on call to {V_DOUBLY_LINKABLE}.insert_right.
+======================================
+DOUBLY_LINKABLE_SEGMENT_INSERTION.insert_connected_segment
+Successfully verified.

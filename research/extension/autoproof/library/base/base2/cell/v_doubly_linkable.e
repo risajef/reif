@@ -1,4 +1,4 @@
-note
+﻿note
 	description: "Cells that can be linked to two neighbour cells."
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
@@ -66,6 +66,7 @@ feature -- Replacement
 			segment_start: front.left = Void
 			segment_end: back.right = Void
 			detached_segment: front /= Current and back /= Current and back /= right
+			connected_segment: front.reaches_right (back)
 		do
 			unwrap_all (
 				create {MML_SET [ANY]}
@@ -181,6 +182,88 @@ feature {V_DOUBLY_LINKABLE, V_DOUBLY_LINKED_LIST} -- Replacement
 			left_effect: left = cell
 			inv_only ("subjects_definition", "observers_definition")
 			modify_field (["left", "subjects", "observers"], Current)
+		end
+
+feature -- Segment queries
+
+	reaches_right (last: V_DOUBLY_LINKABLE [G]): BOOLEAN
+			-- Can 'last' be reached by following the right links from Current?
+		require
+			reads (universe)
+		local
+			next: detachable V_DOUBLY_LINKABLE [G]
+			hops: INTEGER
+		do
+			from
+				next := Current
+				hops := {INTEGER}.max_value
+			invariant
+				0 <= hops
+				reaches_right_within (Current, last, {INTEGER}.max_value) = reaches_right_within (next, last, hops)
+			until
+				next = last or next = Void or hops = 0
+			loop
+				if attached next as current_cell then
+					next := current_cell.right
+					hops := hops - 1
+				end
+			variant
+				hops
+			end
+			Result := next = last
+		ensure
+			definition: Result = reaches_right_within (Current, last, {INTEGER}.max_value)
+		end
+
+feature -- Segment specification
+
+	lemma_reaches_right (segment: MML_SEQUENCE [V_DOUBLY_LINKABLE [G]])
+			-- A nonempty sequence of adjacent cells gives a path from Current to its last cell.
+		note
+			status: ghost
+			explicit: wrapping
+		require
+			nonempty_segment: not segment.is_empty
+			bounded_segment: segment.count <= {INTEGER}.max_value
+			starts_here: segment.first = Current
+			attached_cells: segment.non_void
+			last_closed: segment.last.closed
+			linked: ∀ j: 1 |..| (segment.count - 1) ¦ segment [j].right = segment [j + 1]
+			reads (universe)
+		local
+			i: INTEGER
+		do
+			from
+				i := segment.count
+			invariant
+				in_domain: 1 <= i and i <= segment.count
+				path_from_i: reaches_right_within (segment [i], segment.last, {INTEGER}.max_value - (i - 1))
+			until
+				i = 1
+			loop
+				check adjacent: segment [i - 1].right = segment [i] end
+				i := i - 1
+			variant
+				i - 1
+			end
+		ensure
+			reachable_last: reaches_right (segment.last)
+			modify ([])
+		end
+
+feature {NONE} -- Segment specification
+
+	reaches_right_within (first: detachable V_DOUBLY_LINKABLE [G]; last: V_DOUBLY_LINKABLE [G]; hops: INTEGER): BOOLEAN
+			-- Does the right path from 'first' contain 'last' within 'hops' links?
+		note
+			status: functional, ghost, static
+		require
+			nonnegative_hops: 0 <= hops
+			reads (universe)
+			decreases (hops)
+		do
+			Result := first = last or else (hops > 0 and then attached first as initial and then
+				reaches_right_within (initial.right, last, hops - 1))
 		end
 
 feature -- Specification
