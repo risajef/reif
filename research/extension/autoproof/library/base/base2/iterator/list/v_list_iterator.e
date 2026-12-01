@@ -112,6 +112,10 @@ feature -- Removal
 		deferred
 		ensure
 			target_sequence_effect: target.sequence ~ old target.sequence.removed_at (index_)
+			target_cell_sequence_effect:
+				old target.has_link_cells and then old target.cell_sequence.count = old target.sequence.count and then
+					not old target.cell_sequence.is_empty implies
+						target.cell_sequence ~ old (target.cell_sequence.removed_at (index_))
 			index_effect: index_ = old index_
 			target_wrapped: target.is_wrapped
 			modify_model (["index_", "sequence"], Current)

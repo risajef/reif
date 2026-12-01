@@ -7,7 +7,7 @@
 		]"
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
-	model: sequence
+	model: sequence, has_link_cells
 	manual_inv: true
 	false_guards: true
 
@@ -16,8 +16,11 @@ class
 
 inherit
 	V_LIST [G]
+		rename
+			cell_sequence as cells
 		redefine
 			append,
+			cells,
 			cursor_capacity_limited,
 			default_create,
 			first,
@@ -34,6 +37,7 @@ feature -- Initialization
 		note
 			status: creator
 		do
+			has_link_cells := True
 			create cells
 			create sequence
 		ensure then
@@ -955,6 +959,7 @@ feature {NONE} -- Implementation
 
 feature -- Specificaton
 
+
 	cells: MML_SEQUENCE [V_DOUBLY_LINKABLE [G]]
 			-- Sequence of linakble cells.
 		note
@@ -1042,6 +1047,7 @@ feature {V_DOUBLY_LINKED_LIST, V_DOUBLY_LINKED_LIST_ITERATOR} -- Specificaton
 		end
 
 invariant
+	stores_link_cells: has_link_cells
 	cells_domain: sequence.count = cells.count
 	first_cell_empty: cells.is_empty = (first_cell = Void)
 	last_cell_empty: cells.is_empty = (last_cell = Void)

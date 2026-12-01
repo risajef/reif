@@ -5,7 +5,7 @@
 		]"
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
-	model: sequence
+	model: sequence, has_link_cells
 	manual_inv: true
 	false_guards: true
 
@@ -250,7 +250,13 @@ feature -- Removal
 		local
 			i: V_LIST_ITERATOR [G]
 			n_, j_: INTEGER
+			original_cells: MML_SEQUENCE [V_CELL [G]]
+			tracks_cells: BOOLEAN
 		do
+			if has_link_cells then
+				original_cells := cell_sequence
+				tracks_cells := not original_cells.is_empty and original_cells.count = sequence.count
+			end
 			from
 				i := new_cursor
 				i.search_forth (v)
@@ -263,6 +269,14 @@ feature -- Removal
 				sequence.count + n_ = sequence.old_.count
 				sequence.front (i.index_ - 1) = removed_all (sequence.old_.front (i.index_ + n_ - 1), v)
 				∀ j: i.index_ |..| sequence.count ¦ sequence [j] = sequence.old_ [j + n_]
+				tracks_cells implies has_link_cells
+				tracks_cells implies cell_sequence.count = sequence.count
+				tracks_cells implies original_cells.count = sequence.old_.count
+				tracks_cells implies
+					cell_sequence.front (i.index_ - 1) =
+					retained_cells (sequence.old_.front (i.index_ + n_ - 1),
+						original_cells.front (i.index_ + n_ - 1), v)
+				tracks_cells implies (∀ j: i.index_ |..| sequence.count ¦ cell_sequence [j] = original_cells [j + n_])
 				n_ >= 0
 				modify_model ("sequence", Current)
 				modify_model (["index_", "sequence"], i)
@@ -271,6 +285,12 @@ feature -- Removal
 			loop
 				use_definition (removed_all (sequence.old_.front (i.index_ + n_), v))
 				check sequence.old_.front (i.index_ + n_).but_last = sequence.old_.front (i.index_ + n_ - 1) end
+				if tracks_cells then
+					use_definition (retained_cells (sequence.old_.front (i.index_ + n_),
+						original_cells.front (i.index_ + n_), v))
+					check original_cells.front (i.index_ + n_).but_last =
+						original_cells.front (i.index_ + n_ - 1) end
+				end
 				i.remove
 				check i.inv_only ("target_bag_constraint", "sequence_definition") end
 				j_ := i.index_
@@ -280,6 +300,15 @@ feature -- Removal
 				check sequence.old_.front (i.index_ + n_) = sequence.old_.front (j_ + n_) + sequence.old_.interval (j_ + n_ + 1, i.index_ + n_) end
 				check sequence.interval (j_, i.index_ - 1) = sequence.old_.interval (j_ + n_ + 1, i.index_ + n_) end
 				lemma_removed_all_concat (sequence.old_.front (j_ + n_), sequence.old_.interval (j_ + n_ + 1, i.index_ + n_), v)
+				if tracks_cells then
+					check original_cells.front (i.index_ + n_) =
+						original_cells.front (j_ + n_) + original_cells.interval (j_ + n_ + 1, i.index_ + n_) end
+					check cell_sequence.interval (j_, i.index_ - 1) =
+						original_cells.interval (j_ + n_ + 1, i.index_ + n_) end
+					lemma_retained_cells_concat (sequence.old_.front (j_ + n_), original_cells.front (j_ + n_),
+						sequence.old_.interval (j_ + n_ + 1, i.index_ + n_),
+						original_cells.interval (j_ + n_ + 1, i.index_ + n_), v)
+				end
 				n_ := n_ + 1
 			variant
 				i.sequence.count - i.index_
@@ -288,6 +317,10 @@ feature -- Removal
 			forget_iterator (i)
 		ensure
 			sequence_effect: sequence ~ removed_all (old sequence, v)
+			cells_effect:
+				old has_link_cells and then old cell_sequence.count = old sequence.count and then
+					not old cell_sequence.is_empty implies
+						cell_sequence ~ retained_cells (old sequence, old cell_sequence, v)
 			observers_restored: observers ~ old observers
 			modify_model (["sequence", "observers"], Current)
 		end
@@ -308,6 +341,21 @@ feature {V_LIST, V_LIST_ITERATOR} -- Implementation
 			-- Number of elements.
 
 feature -- Specification
+
+	has_link_cells: BOOLEAN
+			-- Does this implementation track the identities of link cells?
+		note
+			status: ghost
+		attribute
+		end
+
+	cell_sequence: MML_SEQUENCE [V_CELL [G]]
+			-- Cells in list order when the implementation records their identities.
+		note
+			status: ghost
+		attribute
+			check is_executable: False then end
+		end
 
 	is_model_equal (other: like Current): BOOLEAN
 			-- Is the abstract state of `Current' equal to that of `other'?
@@ -359,6 +407,50 @@ feature -- Specification
 			end
 		ensure
 			removed_all (s1 + s2, x) = removed_all (s1, x) + removed_all (s2, x)
+		end
+
+	retained_cells (values: like sequence; links: MML_SEQUENCE [V_CELL [G]]; v: G): MML_SEQUENCE [V_CELL [G]]
+			-- Cells at positions whose corresponding value differs from `v', in their original order.
+		note
+			status: ghost, functional, nonvariant, static, opaque
+		require
+			reads ([])
+			aligned: values.count = links.count
+		do
+			Result := if links.is_empty then
+				links
+			elseif values.last = v then
+				retained_cells (values.but_last, links.but_last, v)
+			else
+				retained_cells (values.but_last, links.but_last, v) & links.last
+			end
+		ensure
+			no_match: not values.has (v) implies Result = links
+		end
+
+	lemma_retained_cells_concat (first_values: like sequence; first_links: MML_SEQUENCE [V_CELL [G]];
+			second_values: like sequence; second_links: MML_SEQUENCE [V_CELL [G]]; v: G)
+			-- Filtering the concatenation is equivalent to filtering each part in order.
+		note
+			status: lemma, static
+		require
+			first_aligned: first_values.count = first_links.count
+			second_aligned: second_values.count = second_links.count
+		do
+			use_definition (retained_cells (second_values, second_links, v))
+			if not second_links.is_empty then
+				check
+					values_split: (first_values + second_values).but_last = first_values + second_values.but_last
+					links_split: (first_links + second_links).but_last = first_links + second_links.but_last
+				end
+				lemma_retained_cells_concat (first_values, first_links, second_values.but_last, second_links.but_last, v)
+				use_definition (retained_cells (first_values + second_values, first_links + second_links, v))
+			else
+				check first_values + second_values = first_values and first_links + second_links = first_links end
+			end
+		ensure
+			retained_cells (first_values + second_values, first_links + second_links, v) =
+				retained_cells (first_values, first_links, v) + retained_cells (second_values, second_links, v)
 		end
 
 	lemma_concatenated_values (first_cells, second_cells: MML_SEQUENCE [V_CELL [G]]; first_values, second_values: like sequence)

@@ -152,6 +152,7 @@ feature -- Removal
 	remove
 			-- Remove element at current position. Move cursor to the next position.
 		do
+			check target.inv_only ("no_link_cells") end
 			target.remove_at (index)
 			check target.inv end
 		end
