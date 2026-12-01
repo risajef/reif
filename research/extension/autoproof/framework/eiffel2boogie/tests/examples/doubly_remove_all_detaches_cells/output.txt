@@ -1,0 +1,9 @@
+======================================
+DOUBLY_REMOVE_ALL_DETACHES_CELLS (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by DOUBLY_REMOVE_ALL_DETACHES_CELLS)
+Successfully verified.
+======================================
+DOUBLY_REMOVE_ALL_DETACHES_CELLS.matching_cells
+Successfully verified.

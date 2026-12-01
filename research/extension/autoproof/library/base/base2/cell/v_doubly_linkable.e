@@ -29,6 +29,19 @@ feature -- Access
 		attribute
 		end
 
+	frozen is_detached: BOOLEAN
+			-- Is the cell wrapped and unlinked from both neighbors?
+		note
+			status: ghost, inv_unfriendly
+			explicit: contracts
+		require
+			reads (Current)
+		do
+			Result := is_wrapped and then left = Void and then right = Void
+		ensure
+			definition: Result = (is_wrapped and then left = Void and then right = Void)
+		end
+
 feature -- Replacement
 
 	connect_right (cell: V_DOUBLY_LINKABLE [G])

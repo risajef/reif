@@ -5,7 +5,7 @@
 		]"
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
-	model: sequence, has_link_cells
+	model: sequence, has_link_cells, releases_link_cells
 	manual_inv: true
 	false_guards: true
 
@@ -251,17 +251,22 @@ feature -- Removal
 			i: V_LIST_ITERATOR [G]
 			n_, j_: INTEGER
 			original_cells: MML_SEQUENCE [V_CELL [G]]
-			tracks_cells: BOOLEAN
+			original_objects: MML_SEQUENCE [ANY]
+			tracks_cells, tracks_release: BOOLEAN
 		do
+			check inv_only ("tracked_cell_ownership") end
 			if has_link_cells then
 				original_cells := cell_sequence
+				original_objects := original_cells
 				tracks_cells := not original_cells.is_empty and original_cells.count = sequence.count
+				tracks_release := tracks_cells and releases_link_cells
 			end
 			from
 				i := new_cursor
 				i.search_forth (v)
 			invariant
 				is_wrapped and i.is_wrapped
+				i.target = Current
 				i.inv_only ("sequence_definition", "index_constraint", "target_bag_constraint")
 				1 <= i.index_ and i.index_ <= sequence.count + 1
 				not i.off implies i.item = v
@@ -271,12 +276,19 @@ feature -- Removal
 				∀ j: i.index_ |..| sequence.count ¦ sequence [j] = sequence.old_ [j + n_]
 				tracks_cells implies has_link_cells
 				tracks_cells implies cell_sequence.count = sequence.count
+				tracks_release implies tracks_cells and releases_link_cells
+				tracks_release implies not original_objects.has (i) and not original_objects.has (Current)
+				tracks_cells implies original_objects = original_cells
 				tracks_cells implies original_cells.count = sequence.old_.count
 				tracks_cells implies
 					cell_sequence.front (i.index_ - 1) =
 					retained_cells (sequence.old_.front (i.index_ + n_ - 1),
 						original_cells.front (i.index_ + n_ - 1), v)
 				tracks_cells implies (∀ j: i.index_ |..| sequence.count ¦ cell_sequence [j] = original_cells [j + n_])
+				tracks_release implies (∀ j: 1 |..| (i.index_ + n_ - 1) ¦
+					sequence.old_ [j] = v implies
+						(attached {V_DOUBLY_LINKABLE [G]} original_cells [j] as former and then
+							former.is_detached and then former.item = v))
 				n_ >= 0
 				modify_model ("sequence", Current)
 				modify_model (["index_", "sequence"], i)
@@ -292,6 +304,12 @@ feature -- Removal
 						original_cells.front (i.index_ + n_ - 1) end
 				end
 				i.remove
+				if tracks_release then
+					check split_here:
+						attached {V_DOUBLY_LINKABLE [G]} original_cells [i.index_ + n_] as former and then
+							former.is_detached and then former.item = v
+					end
+				end
 				check i.inv_only ("target_bag_constraint", "sequence_definition") end
 				j_ := i.index_
 
@@ -301,6 +319,9 @@ feature -- Removal
 				check sequence.interval (j_, i.index_ - 1) = sequence.old_.interval (j_ + n_ + 1, i.index_ + n_) end
 				lemma_removed_all_concat (sequence.old_.front (j_ + n_), sequence.old_.interval (j_ + n_ + 1, i.index_ + n_), v)
 				if tracks_cells then
+					check split_here: cell_sequence.front (j_ - 1) =
+						retained_cells (sequence.old_.front (j_ + n_), original_cells.front (j_ + n_), v)
+					end
 					check original_cells.front (i.index_ + n_) =
 						original_cells.front (j_ + n_) + original_cells.interval (j_ + n_ + 1, i.index_ + n_) end
 					check cell_sequence.interval (j_, i.index_ - 1) =
@@ -314,6 +335,10 @@ feature -- Removal
 				i.sequence.count - i.index_
 			end
 			bag.old_.lemma_remove_all (v)
+			check split_here: tracks_release implies (∀ j: 1 |..| original_cells.count ¦
+				sequence.old_ [j] = v implies
+					(attached {V_DOUBLY_LINKABLE [G]} original_cells [j] as former and then
+							former.is_detached and then former.item = v)) end
 			forget_iterator (i)
 		ensure
 			sequence_effect: sequence ~ removed_all (old sequence, v)
@@ -321,6 +346,12 @@ feature -- Removal
 				old has_link_cells and then old cell_sequence.count = old sequence.count and then
 					not old cell_sequence.is_empty implies
 						cell_sequence ~ retained_cells (old sequence, old cell_sequence, v)
+			removed_cells_released:
+				old releases_link_cells and then old has_link_cells and then old cell_sequence.count = old sequence.count and then
+					not old cell_sequence.is_empty implies
+						(∀ j: 1 |..| old sequence.count ¦ (old sequence) [j] = v implies
+							(attached {V_DOUBLY_LINKABLE [G]} (old cell_sequence) [j] as former and then
+								former.is_detached and then former.item = v))
 			observers_restored: observers ~ old observers
 			modify_model (["sequence", "observers"], Current)
 		end
@@ -341,6 +372,13 @@ feature {V_LIST, V_LIST_ITERATOR} -- Implementation
 			-- Number of elements.
 
 feature -- Specification
+
+	releases_link_cells: BOOLEAN
+			-- Does cursor removal detach doubly linked cells?
+		note
+			status: ghost
+		attribute
+		end
 
 	has_link_cells: BOOLEAN
 			-- Does this implementation track the identities of link cells?
@@ -472,6 +510,7 @@ feature -- Specification
 		end
 
 invariant
+	tracked_cell_ownership: has_link_cells and releases_link_cells implies owns = cell_sequence.range
 	lower_definition: lower_ = 1
 	count_definition: count_ = sequence.count
 

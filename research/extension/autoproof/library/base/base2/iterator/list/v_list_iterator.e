@@ -116,6 +116,11 @@ feature -- Removal
 				old target.has_link_cells and then old target.cell_sequence.count = old target.sequence.count and then
 					not old target.cell_sequence.is_empty implies
 						target.cell_sequence ~ old (target.cell_sequence.removed_at (index_))
+			removed_cell_released:
+				old target.releases_link_cells and then old target.has_link_cells and then old target.cell_sequence.count = old target.sequence.count and then
+					not old target.cell_sequence.is_empty implies
+						attached {V_DOUBLY_LINKABLE [G]} old (target.cell_sequence [index_]) as former and then
+							former.is_detached and then former.item = old (target.sequence [index_])
 			index_effect: index_ = old index_
 			target_wrapped: target.is_wrapped
 			modify_model (["index_", "sequence"], Current)

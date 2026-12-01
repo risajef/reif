@@ -421,6 +421,7 @@ feature -- Removal
 		note
 			explicit: wrapping
 		do
+			check target.inv_only ("sequence_implementation") end
 			check target.inv_only ("cells_domain", "cells_exist", "owns_definition") end
 			check inv_only ("index_constraint", "sequence_definition") end
 			if is_first then

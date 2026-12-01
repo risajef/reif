@@ -7,7 +7,7 @@
 		]"
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
-	model: sequence, has_link_cells
+	model: sequence, has_link_cells, releases_link_cells
 	manual_inv: true
 	false_guards: true
 
@@ -38,6 +38,7 @@ feature -- Initialization
 			status: creator
 		do
 			has_link_cells := True
+			releases_link_cells := True
 			create cells
 			create sequence
 		ensure then
@@ -1048,6 +1049,7 @@ feature {V_DOUBLY_LINKED_LIST, V_DOUBLY_LINKED_LIST_ITERATOR} -- Specificaton
 
 invariant
 	stores_link_cells: has_link_cells
+	releases_removed_links: releases_link_cells
 	cells_domain: sequence.count = cells.count
 	first_cell_empty: cells.is_empty = (first_cell = Void)
 	last_cell_empty: cells.is_empty = (last_cell = Void)

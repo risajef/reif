@@ -7,7 +7,7 @@
 		]"
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
-	model: sequence, has_link_cells
+	model: sequence, has_link_cells, releases_link_cells
 	manual_inv: true
 	false_guards: true
 
@@ -914,6 +914,7 @@ feature {V_CONTAINER, V_ITERATOR} -- Specificaton
 
 invariant
 	stores_link_cells: has_link_cells
+	keeps_removed_links: not releases_link_cells
 	cells_domain: sequence.count = cells.count
 	first_cell_empty: cells.is_empty = (first_cell = Void)
 	last_cell_empty: cells.is_empty = (last_cell = Void)

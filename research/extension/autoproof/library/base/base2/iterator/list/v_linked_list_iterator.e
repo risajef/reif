@@ -441,6 +441,7 @@ feature -- Removal
 		note
 			explicit: wrapping
 		do
+			check target.inv_only ("keeps_removed_links") end
 			if is_first then
 				unwrap
 				target.remove_front

@@ -7,7 +7,7 @@
 		]"
 	author: "Nadia Polikarpova"
 	revised_by: "Alexander Kogtenkov"
-	model: sequence, has_link_cells
+	model: sequence, has_link_cells, releases_link_cells
 	manual_inv: true
 	false_guards: true
 
@@ -503,6 +503,7 @@ feature {NONE} -- Specification
 
 invariant
 	no_link_cells: not has_link_cells
+	no_link_cleanup: not releases_link_cells
 	cursor_capacity: sequence.count < {INTEGER}.max_value
 	array_exists: array /= Void
 	owns_definition: owns ~ create {MML_SET [ANY]}.singleton (array)
