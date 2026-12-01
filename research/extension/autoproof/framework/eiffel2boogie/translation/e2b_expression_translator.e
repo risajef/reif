@@ -327,7 +327,6 @@ feature -- Visitors
 	process_binary (a_node: BINARY_B; a_operator: STRING)
 			-- Process binary node `a_node' with operator `a_operator'.
 		local
-			l_class: E2B_CLASS_C
 			l_left, l_right, l_quotient: IV_EXPRESSION
 			l_boogie_type: IV_TYPE
 			l_fcall: IV_FUNCTION_CALL
@@ -342,17 +341,20 @@ feature -- Visitors
 			l_operator := if a_operator ~ "~" then "==" else a_operator end
 			l_boogie_type := types.for_class_type (class_type_in_current_context (a_node.type))
 
-			l_class := class_type_in_current_context (a_node.left.type).base_class
 			if a_operator ~ "~" and then l_left.type ~ types.ref and then l_right.type ~ types.ref then
-				last_expression := factory.function_call ("eiffel_object_equal", <<entity_mapping.heap, l_left, l_right>>, types.bool)
-				register_object_equality (class_type_in_current_context (a_node.left.type))
-				register_object_equality (class_type_in_current_context (a_node.right.type))
-				if attached context_readable then
-					add_safety_check (factory.implies_ (
-						factory.function_call ("object_equal_may_dispatch", <<l_left, l_right>>, types.bool),
-						factory.function_call ("Frame#Subset", <<
-							factory.function_call ("object_equal_read_frame", <<entity_mapping.heap, l_left, l_right>>, types.frame),
-							context_readable>>, types.bool)), "access", "frame_readable", context_line_number)
+				if a_node.left.type.is_none or else a_node.right.type.is_none then
+					last_expression := factory.equal (l_left, l_right)
+				else
+					last_expression := factory.function_call ("eiffel_object_equal", <<entity_mapping.heap, l_left, l_right>>, types.bool)
+					register_object_equality (class_type_in_current_context (a_node.left.type))
+					register_object_equality (class_type_in_current_context (a_node.right.type))
+					if attached context_readable then
+						add_safety_check (factory.implies_ (
+							factory.function_call ("object_equal_may_dispatch", <<l_left, l_right>>, types.bool),
+							factory.function_call ("Frame#Subset", <<
+								factory.function_call ("object_equal_read_frame", <<entity_mapping.heap, l_left, l_right>>, types.frame),
+								context_readable>>, types.bool)), "access", "frame_readable", context_line_number)
+					end
 				end
 			elseif a_operator ~ "~" and then (l_left.type ~ types.ref or else l_right.type ~ types.ref) and then
 				not (a_node.left.type.is_none or else a_node.right.type.is_none)
@@ -373,7 +375,9 @@ feature -- Visitors
 				else
 					last_expression := factory.function_call ("modulo", <<l_left, l_right>>, types.int)
 				end
-			elseif attached l_class and then l_class.is_logical then
+			elseif not a_node.left.type.is_none and then
+				attached class_type_in_current_context (a_node.left.type).base_class as l_class and then l_class.is_logical
+			then
 				check l_operator ~ "==" or l_operator ~ "!=" end
 				(create {E2B_CUSTOM_LOGICAL_HANDLER}).handle_binary (Current, l_class, l_left, l_right, l_operator)
 			elseif is_in_quantifier and options.is_triggering_on_arithmetic then
