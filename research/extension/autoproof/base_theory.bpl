@@ -160,9 +160,9 @@ axiom (forall <alpha> f: Field alpha :: { IsModelField(f, ANY) }
 // Set of object-field pairs
 type Frame = <alpha>[ref, Field alpha]bool;
 
-function Frame#Subset(Frame, Frame): bool;
-axiom(forall a: Frame, b: Frame :: { Frame#Subset(a,b) }
-  Frame#Subset(a,b) <==> (forall <alpha> o: ref, f: Field alpha :: {a[o, f]} {b[o, f]} a[o, f] ==> b[o, f]));
+function {:inline} Frame#Subset(a: Frame, b: Frame): bool {
+  (forall <alpha> o: ref, f: Field alpha :: {a[o, f]} {b[o, f]} a[o, f] ==> b[o, f])
+}
 	
 function Frame#Singleton(ref): Frame;
 axiom(forall <alpha> o, o': ref, f: Field alpha :: { Frame#Singleton(o)[o', f] }
