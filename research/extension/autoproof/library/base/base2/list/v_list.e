@@ -258,10 +258,12 @@ feature -- Removal
 			check inv_only ("tracked_cell_ownership") end
 			if has_link_cells then
 				original_cells := cell_sequence
-				original_objects := original_cells
 				tracks_cells := not original_cells.is_empty and original_cells.count = sequence.count
 				tracks_release := tracks_cells and releases_link_cells
+			else
+				create original_cells
 			end
+			original_objects := original_cells
 			from
 				i := new_cursor
 				i.search_forth (v)
