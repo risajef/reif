@@ -70,7 +70,9 @@ feature -- Capacity
 		require
 			reads ([])
 		do
-			Result := False
+			Result := True
+		ensure
+			limited: Result
 		end
 
 feature -- Extension
@@ -78,7 +80,7 @@ feature -- Extension
 	extend_front (v: G)
 			-- Insert `v' at the front.
 		require
-			within_cursor_capacity: cursor_capacity_limited implies sequence.count + 1 < {INTEGER}.max_value
+			within_cursor_capacity: sequence.count < {INTEGER}.max_value - 1
 			observers_open: ∀ o: observers ¦ o.is_open
 		deferred
 		ensure
@@ -89,7 +91,7 @@ feature -- Extension
 	extend_back (v: G)
 			-- Insert `v' at the back.
 		require
-			within_cursor_capacity: cursor_capacity_limited implies sequence.count + 1 < {INTEGER}.max_value
+			within_cursor_capacity: sequence.count < {INTEGER}.max_value - 1
 			observers_open: ∀ o: observers ¦ o.is_open
 		deferred
 		ensure
@@ -100,7 +102,7 @@ feature -- Extension
 	extend_at (v: G; i: INTEGER)
 			-- Insert `v' at position `i'.
 		require
-			within_cursor_capacity: cursor_capacity_limited implies sequence.count + 1 < {INTEGER}.max_value
+			within_cursor_capacity: sequence.count < {INTEGER}.max_value - 1
 			valid_index: 1 <= i and i <= sequence.count + 1
 			observers_open: ∀ o: observers ¦ o.is_open
 		deferred
@@ -114,7 +116,7 @@ feature -- Extension
 		note
 			status: nonvariant
 		require
-			within_cursor_capacity: cursor_capacity_limited implies sequence.count + input.sequence.tail (input.index_).count < {INTEGER}.max_value
+			within_cursor_capacity: input.sequence.tail (input.index_).count <= {INTEGER}.max_value - 1 - sequence.count
 			not_current: input /= Current
 			different_target: input.target /= Current
 			input_target_wrapped: input.target.is_wrapped
@@ -125,8 +127,7 @@ feature -- Extension
 			invariant
 				is_wrapped and input.is_wrapped
 				input.inv
-				cursor_capacity_limited implies
-					sequence.count + input.sequence.tail (input.index_).count < {INTEGER}.max_value
+				input.sequence.tail (input.index_).count <= {INTEGER}.max_value - 1 - sequence.count
 				input.index_.old_ <= input.index_
 				input.index_ <= input.sequence.count + 1
 				sequence ~ sequence.old_ + input.sequence.interval (input.index_.old_, input.index_ - 1)
@@ -148,7 +149,7 @@ feature -- Extension
 	prepend (input: V_ITERATOR [G])
 			-- Prepend sequence of values produced by `input'.
 		require
-			within_cursor_capacity: cursor_capacity_limited implies sequence.count + input.sequence.tail (input.index_).count < {INTEGER}.max_value
+			within_cursor_capacity: input.sequence.tail (input.index_).count <= {INTEGER}.max_value - 1 - sequence.count
 			not_current: input /= Current
 			different_target: input.target /= Current
 			input_target_wrapped: input.target.is_wrapped
@@ -166,7 +167,7 @@ feature -- Extension
 	insert_at (input: V_ITERATOR [G]; i: INTEGER)
 			-- Insert starting at position `i' sequence of values produced by `input'.
 		require
-			within_cursor_capacity: cursor_capacity_limited implies sequence.count + input.sequence.tail (input.index_).count < {INTEGER}.max_value
+			within_cursor_capacity: input.sequence.tail (input.index_).count <= {INTEGER}.max_value - 1 - sequence.count
 			valid_index: 1 <= i and i <= sequence.count + 1
 			not_current: input /= Current
 			different_target: input.target /= Current
@@ -510,6 +511,7 @@ feature -- Specification
 		end
 
 invariant
+	cursor_capacity: sequence.count < {INTEGER}.max_value
 	tracked_cell_ownership: has_link_cells and releases_link_cells implies owns = cell_sequence.range
 	lower_definition: lower_ = 1
 	count_definition: count_ = sequence.count

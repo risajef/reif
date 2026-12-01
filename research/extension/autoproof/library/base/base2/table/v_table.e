@@ -62,6 +62,7 @@ feature -- Extension
 	extend (v: V; k: K)
 			-- Extend table with key-value pair <`k', `v'>.
 		require
+			within_cursor_capacity: map.count < {INTEGER}.max_value - 1
 			k_locked: lock.locked [k]
 			fresh_key: not domain_has (k)
 			lock_wrapped: lock.is_wrapped
@@ -82,6 +83,7 @@ feature -- Extension
 			k_locked: lock.locked [k]
 			lock_wrapped: lock.is_wrapped
 			no_iterators: observers.is_empty
+			within_cursor_capacity: domain_has (k) or else map.count < {INTEGER}.max_value - 1
 		local
 			it: V_TABLE_ITERATOR [K, V]
 		do
@@ -126,6 +128,9 @@ feature -- Removal
 			map_effect: map.is_empty
 			modify_model ("map", Current)
 		end
+
+invariant
+	cursor_capacity: map.count < {INTEGER}.max_value
 
 note
 	copyright: "Copyright (c) 1984-2018, Eiffel Software and others"

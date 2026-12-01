@@ -72,6 +72,7 @@ feature -- Initialization
 				invariant
 					is_wrapped
 					other.is_wrapped
+					other.inv_only ("cursor_capacity")
 					it.is_wrapped
 					lock.inv_only ("locked_non_void", "owns_definition", "equivalence_definition")
 					inv_only ("locked_non_void", "locked_definition")
@@ -87,6 +88,7 @@ feature -- Initialization
 					it.after
 				loop
 					use_definition (it.value_sequence_from (it.sequence, other.map))
+					check split_here: map.domain & it.key <= other.map.domain end
 					simple_extend (it.item, it.key)
 					it.lemma_sequence_no_duplicates
 					it.forth
@@ -218,7 +220,7 @@ feature -- Extension
 			explicit: wrapping
 		do
 			check lock.inv_only ("owns_definition") end
-			check inv_only ("items_locked", "locked_definition") end
+			check inv_only ("items_locked", "locked_definition", "count_definition") end
 			auto_resize (count_ + 1)
 			simple_extend (v, k)
 		end
@@ -594,6 +596,7 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 	simple_extend (v: V; k: K)
 			-- Extend table with key-value pair <`k', `v'> without resizing the buckets.
 		require
+			within_cursor_capacity: map.count < {INTEGER}.max_value - 1
 			wrapped: is_wrapped
 			k_locked: lock.locked [k]
 			fresh_key: not domain_has (k)
@@ -602,11 +605,19 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 		local
 			idx: INTEGER
 			list: V_LINKED_LIST [MML_PAIR [K, V]]
+			keys: MML_SEQUENCE [K]
 		do
 			unwrap
 			check lock.inv_only ("owns_definition", "equivalence_definition", "hash_domain_definition", "hash_definition") end
 			idx := index (k)
 			list := buckets [idx]
+			check inv_only ("lists_definition", "buckets_count", "lists_counts", "no_precise_duplicates", "domain_not_too_small", "buckets_lower") end
+			keys := buckets_ [idx]
+			check keys.no_duplicates and keys.range <= map.domain end
+			keys.lemma_no_duplicates
+			keys.to_bag.lemma_domain_count
+			check keys.to_bag.domain = keys.range and keys.to_bag.count = keys.count end
+			check keys.count <= map.count end
 			list.extend_back (create {MML_PAIR [K, V]}.make (k, v))
 			buckets_ := buckets_.replaced_at (idx, buckets_ [idx] & k)
 			map := map.updated (k, v)
@@ -654,7 +665,7 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 			it: V_LINKED_LIST_ITERATOR [MML_PAIR [K, V]]
 		do
 			check inv_only ("buckets_lower", "buckets_owned", "lists_definition", "buckets_count",
-				"buckets_content", "domain_not_too_small", "no_duplicates", "locked_definition", "locked_non_void", "items_locked") end
+				"buckets_content", "domain_not_too_small", "no_duplicates", "locked_definition", "locked_non_void", "items_locked", "cursor_capacity") end
 			b := buckets
 			check lock.inv_only ("owns_definition") end
 			unwrap
@@ -675,6 +686,7 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 				lock.equivalence = lock.equivalence.old_
 				no_duplicates (locked.old_)
 				locked.old_ <= lock.locked
+				map.old_.count < {INTEGER}.max_value
 				locked <= locked.old_
 				∀ x: locked ¦ map [x] = map.old_ [x]
 				∀ k: 1 |..| buckets_.old_.count ¦ ∀ l: 1 |..| buckets_.old_ [k].count ¦
@@ -699,6 +711,7 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 					lists.count = c
 					∀ k: 1 |..| buckets_.old_.count ¦ ∀ l: 1 |..| buckets_.old_ [k].count ¦
 								map.domain [buckets_.old_ [k] [l]] = (k < i or (k = i and l < it.index_))
+					map.old_.count < {INTEGER}.max_value
 					locked <= locked.old_
 					∀ x: locked ¦ map [x] = map.old_ [x]
 					modify_model ("map", Current)
@@ -715,6 +728,7 @@ feature {V_CONTAINER, V_ITERATOR, V_LOCK} -- Implementation
 					check split_here: ∀ x: map.domain ¦ not it.item.left.is_model_equal (x) end
 					check split_here: not domain_has (it.item.left) end
 
+					check split_here: map.domain & it.item.left <= map.old_.domain end
 					simple_extend (it.item.right, it.item.left)
 					it.forth
 				variant

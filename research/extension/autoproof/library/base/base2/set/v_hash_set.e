@@ -136,7 +136,8 @@ feature -- Extension
 			check table.inv_only ("items_locked", "locked_definition") end
 			check lock.inv_only ("owns_definition") end
 			table.force (Void, v)
-			check table.inv_only ("locked_definition", "no_duplicates") end
+			check table.inv_only ("locked_definition", "no_duplicates", "cursor_capacity") end
+			check table.map.domain.count < {INTEGER}.max_value end
 			if not table.domain_has (v).old_ then
 				check table.map.domain [v] end
 			else

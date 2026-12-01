@@ -241,6 +241,7 @@ feature -- Extension
 			v_locked: lock.locked [v]
 			lock_wrapped: lock.is_wrapped
 			no_iterators: observers.is_empty
+			within_cursor_capacity: set_has (v) or else set.count < {INTEGER}.max_value - 1
 		deferred
 		ensure
 			abstract_effect: set_has (v)
@@ -257,11 +258,19 @@ feature -- Extension
 			lock_wrapped: lock.is_wrapped
 			same_lock: other.lock = lock
 			no_iterators: observers.is_empty
+			within_cursor_capacity: other = Current or else
+				(other.set - lock.equivalence.inverse.image (set)).count <= {INTEGER}.max_value - 1 - set.count
 		local
 			it: V_SET_ITERATOR [G]
+			permitted: MML_SET [G]
 		do
-			check inv_only ("locked_non_void") end
+			check inv_only ("locked_non_void", "items_locked") end
 			if other /= Current then
+				check lock.inv_only ("equivalence_definition") end
+				check other.inv_only ("items_locked", "locked_non_void") end
+				permitted := set + (other.set - lock.equivalence.inverse.image (set))
+				check split_here: permitted.count < {INTEGER}.max_value end
+				check split_here: ∀ x: other.set ¦ permitted [x] or set_has (x) end
 				from
 					it := other.new_cursor
 				invariant
@@ -273,6 +282,9 @@ feature -- Extension
 					lock.inv_only ("owns_definition")
 					1 <= it.index_ and it.index_ <= it.sequence.count + 1
 					set.old_ <= set
+					elements_from_inputs: set <= permitted
+					union_within_capacity: permitted.count < {INTEGER}.max_value
+					all_missing_items_fit: ∀ x: other.set ¦ permitted [x] or set_has (x)
 					∀ i: 1 |..| (it.index_ - 1) ¦ set_has (it.sequence [i])
 					∀ x: set ¦ set.old_ [x] or other.set.old_ [x]
 					modify_model ("set", Current)
@@ -280,6 +292,10 @@ feature -- Extension
 				until
 					it.after
 				loop
+					check it.inv_only ("target_bag_constraint") end
+					check other.inv_only ("bag_definition") end
+					check split_here: other.set [it.item] end
+					check split_here: not set_has (it.item) implies (set & it.item) <= permitted end
 					extend (it.item)
 					it.forth
 				variant
@@ -431,16 +447,19 @@ feature -- Removal
 
 	symmetric_subtract (other: V_SET [G])
 			-- Keep elements that are only in `Current' or only in `other'.
+			-- Allow for the new elements before any removals.
 		note
 			status: nonvariant
 		require
 			lock_wrapped: lock.is_wrapped
 			same_lock: lock = other.lock
 			no_iterators: observers.is_empty
+			within_cursor_capacity: other = Current or else
+				(other.set - lock.equivalence.image (set)).count <= {INTEGER}.max_value - 1 - set.count
 		local
 			it: V_SET_ITERATOR [G]
 			seq: MML_SEQUENCE [G]
-			previous, other_items, original, before_advance: MML_SET [G]
+			previous, other_items, original, before_advance, permitted: MML_SET [G]
 			eq: MML_RELATION [G, G]
 			representative: G
 		do
@@ -449,6 +468,7 @@ feature -- Removal
 			eq := lock.equivalence
 			check lock.inv_only ("equivalence_definition") end
 			if other /= Current then
+				permitted := original + (other.set - eq.image (original))
 				from
 					it := other.new_cursor
 					seq := it.sequence
@@ -460,6 +480,9 @@ feature -- Removal
 					other.inv_only ("items_locked")
 					lock.inv_only ("owns_definition", "equivalence_definition")
 					eq = lock.equivalence
+					elements_from_inputs: set <= permitted
+					union_within_capacity: permitted.count < {INTEGER}.max_value
+					all_missing_items_fit: ∀ x: other.set ¦ permitted [x] or eq.image (original) [x]
 					1 <= it.index_ and it.index_ <= seq.count + 1
 					∀ x: set.old_ ¦ other.set_has (x).old_ or set [x]
 					∀ j: 1 |..| (it.index_ - 1) ¦ eq.image (original) [seq [j]] or set [seq [j]]
@@ -494,6 +517,7 @@ feature -- Removal
 							check split_here: not eq.image (set) [v] end
 						else
 							representative := v
+							check split_here: (set & v) <= permitted end
 							extend (v)
 							check split_here: set [v] end
 						end
@@ -637,6 +661,7 @@ feature -- Specification
 		end
 
 invariant
+	cursor_capacity: set.count < {INTEGER}.max_value
 	bag_definition: bag = bag_from (set)
 
 note

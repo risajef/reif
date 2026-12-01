@@ -21,7 +21,6 @@ inherit
 		redefine
 			append,
 			cells,
-			cursor_capacity_limited,
 			default_create,
 			first,
 			last,
@@ -58,7 +57,9 @@ feature -- Initialization
 		do
 			if other /= Current then
 				wipe_out
+				check other.inv_only ("cursor_capacity") end
 				i := other.new_cursor
+				check i.inv_only ("sequence_definition") end
 				append (i)
 				other.forget_iterator (i)
 			end
@@ -174,16 +175,6 @@ feature -- Comparison
 					check from_condition: not attached c2 then end
 				end
 			end
-		end
-
-feature -- Capacity
-
-	cursor_capacity_limited: BOOLEAN
-			-- <Precursor>
-		do
-			Result := False
-		ensure then
-			unlimited: not Result
 		end
 
 feature -- Replacement
@@ -382,6 +373,7 @@ feature -- Extension
 			invariant
 				is_wrapped and input.is_wrapped
 				input.inv
+				input.sequence.tail (input.index_).count <= {INTEGER}.max_value - 1 - sequence.count
 				input.index_.old_ <= input.index_
 				input.index_ <= input.sequence.count + 1
 				sequence ~ sequence.old_ + input.sequence.interval (input.index_.old_, input.index_ - 1)
@@ -701,6 +693,7 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 	extend_after (new, c: V_DOUBLY_LINKABLE [G]; index_: INTEGER)
 			-- Add a new cell with value `v' after `c'.
 		require
+			within_cursor_capacity: sequence.count < {INTEGER}.max_value - 1
 			wrapped: is_wrapped
 			observers_open: ∀ o: observers ¦ o.is_open
 			new_is_wrapped: new.is_wrapped
@@ -777,6 +770,7 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 	merge_after (other: V_DOUBLY_LINKED_LIST [G]; c: detachable V_DOUBLY_LINKABLE [G]; index_: INTEGER)
 			-- Merge `other' into `Current' after cell `c'. If `c' is `Void', merge to the front.
 		require
+			within_cursor_capacity: other.sequence.count <= {INTEGER}.max_value - 1 - sequence.count
 			valid_index: 0 <= index_ and index_ <= cells.count
 			c_void_if_before: (index_ = 0) = (c = Void)
 			c_in_list_if_in_domain: 1 <= index_ implies cells [index_] = c
@@ -810,6 +804,7 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 			split_invariants: "not_observer", "bag_definition", "lower_definition", "count_definition",
 				"cells_domain", "sequence_implementation", "cells_linked", "cells_first", "cells_last", "A2"
 		require
+			within_cursor_capacity: other.sequence.count <= {INTEGER}.max_value - 1 - sequence.count
 			valid_index: 0 <= index_ and index_ <= cells.count
 			c_void_if_before: (index_ = 0) = (c = Void)
 			c_in_list_if_in_domain: 1 <= index_ implies cells [index_] = c

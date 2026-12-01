@@ -52,6 +52,7 @@ feature -- Extension
 	extend (v: G)
 			-- Add `v' to the dispenser.
 		require
+			within_cursor_capacity: sequence.count < {INTEGER}.max_value - 1
 			no_observers: observers.is_empty
 		deferred
 		ensure
@@ -96,6 +97,7 @@ feature -- Specification
 		end
 
 invariant
+	cursor_capacity: sequence.count < {INTEGER}.max_value
 	bag_definition: bag ~ sequence.to_bag
 
 note

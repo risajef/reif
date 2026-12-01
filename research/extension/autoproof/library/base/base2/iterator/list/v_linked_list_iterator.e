@@ -365,6 +365,7 @@ feature -- Extension
 				create s
 			invariant
 				1 <= index_.old_ and index_.old_ <= index_ and index_ <= sequence.count
+				other.sequence.tail (other.index_).count <= {INTEGER}.max_value - 1 - target.sequence.count
 				1 <= other.index_.old_ and other.index_.old_ <= other.index_ and other.index_ <= other.sequence.count + 1
 				index_ - index_.old_ = other.index_ - other.index_.old_
 				is_wrapped
@@ -416,6 +417,7 @@ feature -- Extension
 	merge (other: V_LINKED_LIST [G])
 			-- Merge `other' into `target' after current position. Do not copy elements. Empty `other'.
 		require
+			within_cursor_capacity: other.sequence.count <= {INTEGER}.max_value - 1 - target.sequence.count
 			target_wrapped: target.is_wrapped
 			other_wrapped: other.is_wrapped
 			other_not_target: other /= target

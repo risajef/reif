@@ -17,7 +17,6 @@ class
 inherit
 	V_LIST [G]
 		redefine
-			cursor_capacity_limited,
 			default_create,
 			is_equal_
 		end
@@ -34,16 +33,6 @@ feature {NONE} -- Initialization
 		ensure then
 			sequence_effect: sequence.is_empty
 			observers_empty: observers.is_empty
-		end
-
-feature -- Capacity
-
-	cursor_capacity_limited: BOOLEAN
-			-- <Precursor>
-		do
-			Result := True
-		ensure then
-			limited: Result
 		end
 
 feature -- Initialization
@@ -504,7 +493,6 @@ feature {NONE} -- Specification
 invariant
 	no_link_cells: not has_link_cells
 	no_link_cleanup: not releases_link_cells
-	cursor_capacity: sequence.count < {INTEGER}.max_value
 	array_exists: array /= Void
 	owns_definition: owns ~ create {MML_SET [ANY]}.singleton (array)
 	array_non_empty: array.sequence.count > 0

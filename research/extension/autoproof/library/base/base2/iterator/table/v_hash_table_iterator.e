@@ -363,9 +363,13 @@ feature -- Cursor movement
 		note
 			explicit: wrapping
 		do
+			check inv end
 			unwrap
 			check target.inv_only ("buckets_count", "owns_definition", "lists_definition", "lists_counts", "buckets_lower", "list_observers_same") end
 			check list_iterator.inv_only ("sequence_definition", "subjects_definition", "default_owns") end
+			check inv_only ("value_sequence_definition", "target_domain_constraint", "target_bag_constraint") end
+			check target.inv_only ("cursor_capacity", "bag_definition") end
+			check sequence.count = target.map.count end
 			list_iterator.forth
 			index_ := index_ + 1
 			if list_iterator.after then
@@ -404,6 +408,10 @@ feature -- Cursor movement
 			-- Go after any position of `target'.
 		do
 			check target.inv end
+			check inv_only ("value_sequence_definition", "target_domain_constraint", "target_bag_constraint") end
+			check target.inv_only ("cursor_capacity", "bag_definition") end
+			check sequence.count = target.map.count end
+			check target.buckets.inv_only ("cursor_capacity") end
 			bucket_index := target.capacity + 1
 			index_ := sequence.count + 1
 		ensure then
@@ -560,9 +568,10 @@ feature {NONE} -- Implementation
 			list_iterator_wrapped: list_iterator.is_wrapped
 			bucket_index_in_range: target.lists.domain [bucket_index]
 			list_iterator_after: list_iterator.index_ = target.lists [bucket_index].sequence.count + 1
-			almost_holds: inv_without ("list_iterator_not_off", "box_definition")
+			almost_holds: inv_without ("list_iterator_not_off", "box_definition", "finite_current_item", "finite_off")
 		do
 			check target.inv_only ("buckets_exist", "lists_definition", "owns_definition", "buckets_lower", "buckets_count", "list_observers_same", "lists_counts") end
+			check target.buckets.inv_only ("cursor_capacity") end
 			from
 				bucket_index := bucket_index + 1
 			invariant
@@ -607,7 +616,7 @@ feature {NONE} -- Implementation
 			list_iterator_wrapped: list_iterator.is_wrapped
 			bucket_index_in_range: target.lists.domain [bucket_index]
 			list_iterator_before: list_iterator.index_ = 0
-			almost_holds: inv_without ("list_iterator_not_off", "box_definition")
+			almost_holds: inv_without ("list_iterator_not_off", "box_definition", "finite_current_item", "finite_off")
 		do
 			check target.inv_only ("buckets_exist", "lists_definition", "owns_definition", "buckets_lower", "buckets_count", "list_observers_same", "lists_counts") end
 			from

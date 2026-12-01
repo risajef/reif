@@ -157,6 +157,8 @@ feature -- Specification
 			reads ([])
 		do
 			Result := m.to_bag
+		ensure
+			same_count: Result.count = m.count
 		end
 
 	is_model_equal (other: like Current): BOOLEAN

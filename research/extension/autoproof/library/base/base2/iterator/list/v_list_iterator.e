@@ -26,7 +26,7 @@ feature -- Extension
 			-- Insert `v' to the left of current position.
 			-- Do not move cursor.
 		require
-			within_cursor_capacity: target.cursor_capacity_limited implies target.sequence.count + 1 < {INTEGER}.max_value
+			within_cursor_capacity: target.sequence.count < {INTEGER}.max_value - 1
 			not_off: not off
 			target_wrapped: target.is_wrapped
 			target_observers_open: ∀ o: target.observers ¦ o /= Current implies o.is_open
@@ -43,7 +43,7 @@ feature -- Extension
 			-- Insert `v' to the right of current position.
 			-- Do not move cursor.
 		require
-			within_cursor_capacity: target.cursor_capacity_limited implies target.sequence.count + 1 < {INTEGER}.max_value
+			within_cursor_capacity: target.sequence.count < {INTEGER}.max_value - 1
 			not_off: not off
 			target_wrapped: target.is_wrapped
 			target_observers_open: ∀ o: target.observers ¦ o /= Current implies o.is_open
@@ -59,7 +59,7 @@ feature -- Extension
 			-- Append, to the left of current position, sequence of values produced by `other'.
 			-- Do not move cursor.
 		require
-			within_cursor_capacity: target.cursor_capacity_limited implies target.sequence.count + other.sequence.tail (other.index_).count < {INTEGER}.max_value
+			within_cursor_capacity: other.sequence.tail (other.index_).count <= {INTEGER}.max_value - 1 - target.sequence.count
 			not_off: not off
 			other_not_before: not other.before
 			target_wrapped: target.is_wrapped
@@ -82,7 +82,7 @@ feature -- Extension
 			-- Append, to the right of current position, sequence of values produced by `other'.
 			-- Move cursor to the last element of inserted sequence.
 		require
-			within_cursor_capacity: target.cursor_capacity_limited implies target.sequence.count + other.sequence.tail (other.index_).count < {INTEGER}.max_value
+			within_cursor_capacity: other.sequence.tail (other.index_).count <= {INTEGER}.max_value - 1 - target.sequence.count
 			not_off: not off
 			other_not_before: not other.before
 			target_wrapped: target.is_wrapped

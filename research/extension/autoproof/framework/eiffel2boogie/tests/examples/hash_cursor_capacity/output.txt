@@ -1,0 +1,9 @@
+======================================
+HASH_CURSOR_CAPACITY (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by HASH_CURSOR_CAPACITY)
+Successfully verified.
+======================================
+HASH_CURSOR_CAPACITY.at_limit
+Successfully verified.

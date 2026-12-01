@@ -1,0 +1,15 @@
+======================================
+LINKED_LIST_CURSOR_CAPACITY (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by LINKED_LIST_CURSOR_CAPACITY)
+Successfully verified.
+======================================
+LINKED_LIST_CURSOR_CAPACITY.singly
+Successfully verified.
+======================================
+LINKED_LIST_CURSOR_CAPACITY.doubly
+Successfully verified.
+======================================
+LINKED_LIST_CURSOR_CAPACITY.last_available_slot
+Successfully verified.

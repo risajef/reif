@@ -30,6 +30,7 @@ feature -- Regression
 			shared_in_other: other.set [shared]
 			shared_in_set: s.set_has (shared)
 			distinct_representatives: not s.set [shared]
+			within_cursor_capacity: (other.set - s.lock.equivalence.image (s.set)).count <= {INTEGER}.max_value - 1 - s.set.count
 		do
 			s.symmetric_subtract (other)
 			check no_equivalent_member: not s.set_has (shared) end
