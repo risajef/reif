@@ -166,8 +166,8 @@ jobs:
         id: build-precomp
         run: |
           cd $AP/test/precomp
-          $AP_EXE -config test_precomp.ecf -precompile -c_compile
-          $AP_EXE -config test_precomp-safe.ecf -precompile -c_compile
+          "$AP_EXE" -batch -config test_precomp.ecf -precompile -c_compile
+          "$AP_EXE" -batch -config test_precomp-safe.ecf -precompile -c_compile
 
       - name: Compare AutoProof aliases and settings
         if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}

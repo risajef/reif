@@ -4,7 +4,7 @@
 		<description>Base library</description>
 		<root all_classes="true"/>
 		<capability>
-			<concurrency use="none"/>
+			<concurrency support="none" use="none"/>
 		</capability>
 		<library name="base-safe" location="$AP\library\base\base-safe.ecf"/>
 	</target>
