@@ -23,6 +23,7 @@ inherit
 			first,
 			last,
 			is_equal_,
+			remove,
 			reverse
 		end
 
@@ -568,6 +569,25 @@ feature -- Removal
 				removed.left = Void and then removed.right = Void and then removed.is_wrapped
 			removed_item_preserved: attached (old cells) [i] as former_cell implies
 				former_cell.item = old (cells [i].item)
+		end
+
+	remove (v: G)
+			-- Remove the first occurrence of 'v'.
+		note
+			status: nonvariant
+		local
+			it: like new_cursor
+		do
+			it := new_cursor
+			it.search_forth (v)
+			it.remove
+			check it.inv_only ("target_bag_constraint", "sequence_definition") end
+			forget_iterator (it)
+		ensure then
+			cells_effect: ∃ j: 1 |..| sequence.count.old_ ¦
+				sequence.old_ [j] = v and
+				not sequence.old_.front (j - 1).has (v) and
+				cells ~ cells.old_.removed_at (j)
 		end
 
 	wipe_out
