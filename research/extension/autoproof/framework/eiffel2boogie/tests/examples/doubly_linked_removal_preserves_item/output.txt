@@ -1,0 +1,15 @@
+======================================
+DOUBLY_LINKED_REMOVAL_PRESERVES_ITEM (invariant admissibility)
+Successfully verified.
+======================================
+ANY.default_create (creator, inherited by DOUBLY_LINKED_REMOVAL_PRESERVES_ITEM)
+Successfully verified.
+======================================
+DOUBLY_LINKED_REMOVAL_PRESERVES_ITEM.remove_front
+Successfully verified.
+======================================
+DOUBLY_LINKED_REMOVAL_PRESERVES_ITEM.remove_back
+Successfully verified.
+======================================
+DOUBLY_LINKED_REMOVAL_PRESERVES_ITEM.remove_at
+Successfully verified.

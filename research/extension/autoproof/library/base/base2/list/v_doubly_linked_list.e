@@ -505,6 +505,8 @@ feature -- Removal
 			cells_preserved: cells ~ old cells.but_first
 			removed_cell_detached: attached (old cells).first as removed and then
 				removed.left = Void and then removed.right = Void and then removed.is_wrapped
+			removed_item_preserved: attached (old cells).first as former_cell implies
+				former_cell.item = old (cells.first.item)
 		end
 
 	remove_back
@@ -545,6 +547,8 @@ feature -- Removal
 			cells_preserved: cells ~ old cells.but_last
 			removed_cell_detached: attached (old cells).last as removed and then
 				removed.left = Void and then removed.right = Void and then removed.is_wrapped
+			removed_item_preserved: attached (old cells).last as former_cell implies
+				former_cell.item = old (cells.last.item)
 		end
 
 	remove_at (i: INTEGER)
@@ -562,6 +566,8 @@ feature -- Removal
 			cells_preserved: cells ~ old cells.removed_at (i)
 			removed_cell_detached: attached (old cells) [i] as removed and then
 				removed.left = Void and then removed.right = Void and then removed.is_wrapped
+			removed_item_preserved: attached (old cells) [i] as former_cell implies
+				former_cell.item = old (cells [i].item)
 		end
 
 	wipe_out
@@ -736,6 +742,8 @@ feature {V_CONTAINER, V_ITERATOR} -- Implementation
 			modify_model ("sequence", Current)
 			removed_cell_detached: attached (old cells) [index_ + 1] as removed and then
 				removed.left = Void and then removed.right = Void and then removed.is_wrapped
+			removed_item_preserved: attached (old cells) [index_ + 1] as former_cell implies
+				former_cell.item = old (cells [index_ + 1].item)
 		end
 
 	merge_after (other: V_DOUBLY_LINKED_LIST [G]; c: detachable V_DOUBLY_LINKABLE [G]; index_: INTEGER)
