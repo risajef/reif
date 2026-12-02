@@ -117,6 +117,21 @@ EIFGENs/bench/F_code/autoproof -config "$AP/library/base/base-scoop-safe.ecf" \
 
 You should see the verification output.
 
+### Running the AutoProof tests locally
+
+On Linux, from the checkout with the dependencies and environment above, build
+the batch target and run the test suite:
+
+```bash
+ec -config "$AP/autoproof.ecf" -target batch -freeze -c_compile -batch
+bash research/test_autoproof.sh
+```
+
+If the batch target was built with `-project_path`, pass the same directory to
+`test_autoproof.sh`. The runner stops on the first failed check and prints the
+temporary directory where it saves logs. The full library proof can take
+several hours.
+
 ### Keeping generated projects separate
 
 EiffelStudio stores each target's compiler state in `EIFGENs/<target>` under

@@ -1,4 +1,4 @@
-name: Run AutoProof tests
+name: Build AutoProof
 
 on: [push, pull_request]
 
@@ -14,10 +14,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
 
       - name: Install EiffelStudio
         env:
@@ -50,11 +46,8 @@ jobs:
 
           echo "$ISE_EIFFEL/studio/spec/$ISE_PLATFORM/bin" >> "$GITHUB_PATH"
 
-      - name: Install Boogie and AutoProof support files
-        run: |
-          dotnet tool install Boogie --version 3.5.8 --tool-path "$ISE_EIFFEL/studio/tools/boogie"
-          "$ISE_EIFFEL/studio/tools/boogie/boogie" /version
-          ln -s "$AP" "$ISE_EIFFEL/studio/tools/autoproof"
+      - name: Link AutoProof support files
+        run: ln -s "$AP" "$ISE_EIFFEL/studio/tools/autoproof"
 
       - name: Install build dependencies
         run: |
@@ -62,31 +55,14 @@ jobs:
           sudo apt-get install gcc-13 libgtk-3-dev
           "$CC" --version
 
-      - name: Install z3
-        env:
-          Z3_URL: https://github.com/Z3Prover/z3/releases/download/z3-4.11.2/z3-4.11.2-x64-glibc-2.31.zip
-        run: |
-          wget --no-verbose -O z3.zip $Z3_URL
-          unzip z3.zip
-
-          realpath $(find ./z3* -name bin -type d) >> $GITHUB_PATH
-
-      - name: Show z3 version
-        run: |
-          which z3
-          z3 -version
-          echo "Using z3 version: $(z3 -version)" >> $GITHUB_STEP_SUMMARY
-
       - name: Compile C code
         run: |
           ./research/compile_c.sh
 
       - name: Build EVE ec
-        id: build
         run: |
           ec -config "$AP/autoproof.ecf" -target batch -freeze -c_compile -batch
           test -x EIFGENs/batch/W_code/ecb
-          echo "AP_EXE=$(pwd)/EIFGENs/batch/W_code/ecb" >> "$GITHUB_ENV"
 
       - name: Compile GUI target
         timeout-minutes: 15
@@ -95,201 +71,3 @@ jobs:
           set -o pipefail
           ec -config "$AP/autoproof.ecf" -project_path "$PWD/build/bench" -target bench -melt -batch |& tee bench-build.log
           grep -Fq 'System Recompiled.' bench-build.log
-
-      - name: Run executable MML contracts
-        timeout-minutes: 10
-        run: |
-          mkdir -p build/runtime_mml
-          example="$AP/framework/eiffel2boogie/tests/runtime_mml"
-          ec -config "$example/runtime_mml.ecf" -project_path "$PWD/build/runtime_mml" -freeze -c_compile -batch
-          runtime="$PWD/build/runtime_mml/EIFGENs/runtime_mml/W_code/runtime_mml"
-          "$runtime"
-          if "$runtime" --bad > runtime-mml-rejected.log 2>&1; then
-            echo "An incorrect MML postcondition was accepted"
-            exit 1
-          fi
-          grep -F 'model_update' runtime-mml-rejected.log
-          grep -F 'Postcondition violated.' runtime-mml-rejected.log
-
-      - name: Run executable V_STRING tests
-        timeout-minutes: 10
-        run: |
-          mkdir -p build/runtime_v_string
-          example="$AP/framework/eiffel2boogie/tests/runtime_v_string"
-          ec -config "$example/runtime_v_string.ecf" -project_path "$PWD/build/runtime_v_string" -freeze -c_compile -batch
-          "$PWD/build/runtime_v_string/EIFGENs/runtime_v_string/W_code/runtime_v_string"
-
-      - name: Check Boogie theory and counterexamples
-        timeout-minutes: 5
-        run: |
-          tests="$AP/framework/eiffel2boogie/tests"
-          boogie="$ISE_EIFFEL/studio/tools/boogie/boogie"
-          # Boogie may exit successfully when assertions fail, so check each outcome.
-          set -o pipefail
-          "$boogie" /trace /typeEncoding:p /timeLimit:20 /errorLimit:0 /mv:theory.model \
-            "$AP/base_theory.bpl" "$AP/agents.bpl" "$AP/arrays.bpl" "$AP/special.bpl" "$AP/tuples.bpl" \
-            "$AP/library/base/mml/"*.bpl \
-            "$tests/sequence_axioms.bpl" "$tests/type_axioms.bpl" "$tests/arithmetic_axioms.bpl" "$tests/equality_axioms.bpl" \
-            "$tests/precondition_axioms.bpl" "$tests/renamed_postcondition_axioms.bpl" |& tee theory.log
-          python3 - <<'PYTHON'
-          import re
-          from pathlib import Path
-
-          log = Path("theory.log").read_text()
-          expected = {
-              "empty_removal_probe": "error",
-              "singleton_removal_probe": "error",
-              "valid_removal_length": "verified",
-              "nested_prefix_preserves_items": "verified",
-              "type_partial_order": "verified",
-              "inheritance_and_attachment": "verified",
-              "reverse_conformance_probe": "error",
-              "signed_truncating_arithmetic": "verified",
-              "rejected_euclidean_remainder": "error",
-              "equality_accepts_distinct_values": "verified",
-              "equality_rejects_identity_only": "error",
-              "inherited_precondition_admits_both_paths": "verified",
-              "require_else_path_is_reachable": "error",
-              "renamed_override_strengthens_parent_call": "verified",
-              "same_spelling_does_not_supply_the_postcondition": "error",
-          }
-          pattern = r"^Verifying (\w+) \.\.\.[^\S\n]*\n(?:\[TRACE\][^\n]*\n)*\s*\[[^\n]+\]\s+(\w+)\s*$"
-          outcomes = dict(re.findall(pattern, log, re.M))
-          if outcomes != expected or not re.search(r"^Boogie program verifier finished with 8 verified, 7 errors$", log, re.M):
-              raise SystemExit(f"Unexpected theory proof outcomes: {outcomes}")
-          model = Path("theory.model").read_text().splitlines()
-          if model.count("*** MODEL") != 7 or model.count("*** END_MODEL") != 7:
-              raise SystemExit("Boogie did not emit seven complete counterexample models")
-          PYTHON
-
-      - name: Precompile test precompiles
-        id: build-precomp
-        run: |
-          cd $AP/test/precomp
-          "$AP_EXE" -batch -config test_precomp.ecf -precompile -c_compile
-          "$AP_EXE" -batch -config test_precomp-safe.ecf -precompile -c_compile
-
-      - name: Compare AutoProof aliases and settings
-        if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}
-        timeout-minutes: 5
-        run: |
-          project=$(mktemp -d)
-          cd "$project"
-          config="$AP/framework/eiffel2boogie/tests/tests.ecf"
-          "$AP_EXE" -batch -config "$config" -verify -printtime printtime:false -verify PROOF_SPLIT.proved_check > verify.log 2>&1
-          "$AP_EXE" -batch -config "$config" -autoproof printtime:true -noprinttime PROOF_SPLIT.proved_check > autoproof.log 2>&1
-          for command in verify autoproof; do
-            sed -n '/^======================================$/,$p' "$command.log" > "$command.proof"
-            grep -Fxq 'Successfully verified.' "$command.proof"
-            "$AP_EXE" -batch -config "$config" "-$command" -forked 1 -noprinttime V_STRING.count V_STRING.plus > "$command.mixed" 2>&1
-            grep -Fxq 'V_STRING.plus' "$command.mixed"
-            grep -Fxq 'Successfully verified.' "$command.mixed"
-            status=0
-            "$AP_EXE" -batch -config "$config" "-$command" -forked 1 -noprinttime V_STRING.count > "$command.skipped" 2>&1 || status=$?
-            test "$status" -ne 0
-            grep -Fxq 'Error code: APVF' "$command.skipped"
-            status=0
-            "$AP_EXE" -batch -config "$config" "-$command" printtime:false PROOF_SPLIT.unproved_check > "$command.failed" 2>&1 || status=$?
-            test "$status" -ne 0
-            grep -Fxq 'Error code: APVF' "$command.failed"
-            printf '%s\n' "$status" > "$command.status"
-          done
-          diff -u verify.proof autoproof.proof
-          diff -u verify.status autoproof.status
-          "$AP_EXE" -batch -config "$config" -verify -forked 1 -noprinttime MML_MAP > mml-map-forked.log 2>&1
-          grep -Fxq 'MML_MAP.lemma_sequence_image_bag' mml-map-forked.log
-          grep -Fxq 'Successfully verified.' mml-map-forked.log
-
-      - name: Run tests using AutoTest
-        if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}
-        timeout-minutes: 10
-        run: |
-          # Avoid directory creation race condition by creating the dir manually
-          # here (before running tests)
-          mkdir -p EIFGENs/batch/Testing/execution/ap_test_examples_executions
-
-          status=0
-          ec -config "$AP/autoproof.ecf" -target batch -batch -tests > test_out.txt 2>&1 || status=$?
-          cat test_out.txt
-          {
-            echo "# EC -tests"
-            echo
-            cat test_out.txt
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          (( status == 0 ))
-          grep -Eq '^[[:space:]]*[0-9]+ tests total \([1-9][0-9]* executed, 0 failing, 0 unresolved\)[[:space:]]*$' test_out.txt
-
-      - name: Verify AP base
-        if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}
-        # The Base2 class budgets apply to a sequential run of the full library.
-        timeout-minutes: 240
-        run: bash research/verify_autoproof_base.sh "$AP_EXE" "$AP/library/base" "$GITHUB_STEP_SUMMARY"
-
-      - name: Run python tests which should pass
-        if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}
-        run: |
-          cd $AP/framework/eiffel2boogie/tests
-          res=0
-          python3 runtests.py \
-            --dir $(pwd)/examples \
-            --ec $AP_EXE \
-            --test-timeout 250 \
-            --ecf $(pwd)/tests.ecf > tests.txt 2>&1 || res=$?
-          cat tests.txt
-
-          echo "# E2B Tests which should pass" >> $GITHUB_STEP_SUMMARY
-          grep -E '^(passed|failed|error|timeout): [0-9]+$' tests.txt >> "$GITHUB_STEP_SUMMARY" || true
-
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-          cat tests.txt >> $GITHUB_STEP_SUMMARY
-          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-
-          exit $res
-
-      - name: Run ignored legacy python tests, none should pass
-        if: ${{ !cancelled() && steps.build-precomp.conclusion == 'success' }}
-        run: |
-          cd $AP/framework/eiffel2boogie/tests
-          res=0
-          python3 runtests.py \
-            --dir $(pwd)/legacy \
-            --ec $AP_EXE \
-            --test-timeout 180 \
-            --ecf $(pwd)/tests.ecf > legacy-tests.txt 2>&1 || res=$?
-          cat legacy-tests.txt
-
-          echo "# E2B LEGACY Tests which should fail" >> $GITHUB_STEP_SUMMARY
-          grep -E '^(passed|failed|error|timeout): [0-9]+$' legacy-tests.txt >> "$GITHUB_STEP_SUMMARY" || true
-
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-          cat legacy-tests.txt >> $GITHUB_STEP_SUMMARY
-          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-
-          if (( res == 0 )) || (( res == 2 )); then
-            echo "Move succeeded tests from 'legacy' to 'examples' folder!"
-            echo "> [!WARNING]" >> $GITHUB_STEP_SUMMARY
-            echo "> Move succeeded tests from 'legacy' to 'examples' folder!" >> \
-              $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-
-            exit 1
-          fi
-          # Only a clean run with every snapshot mismatching is expected.
-          (( res == 1 ))
-
-      - name: Upload proof logs
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: autoproof-logs
-          path: |
-            bench-build.log
-            runtime-mml-rejected.log
-            test_out.txt
-            theory.log
-            theory.model
-            base-verification/logs
-            research/extension/autoproof/framework/eiffel2boogie/tests/*tests.txt
